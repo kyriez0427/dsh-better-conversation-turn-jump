@@ -28,11 +28,10 @@ window.__ModuleLoader__.load({
      * The host rail's ticks are left-anchored inside its 28px column:
      * `.mark::before { left: 0; width: 20px; transform-origin: left center }`.
      * A resting tick is scaled to 12px (`scaleX(0.6)`) and only the current
-     * turn's tick grows to the full 20px, so the caps follow the resting tick's
-     * centre (6px in) instead of the column centre.
+     * turn's tick grows to the full 20px, so the caps are drawn 14px wide and
+     * flush with the tick's left edge to read as the same ladder.
      */
-    const RESTING_TICK_PX = 12
-    const TICK_CENTER_PX = RESTING_TICK_PX / 2
+    const ICON_PX = 14
     /** Minimum left gutter that can hold the 28px column without touching text. */
     const MIN_GUTTER_PX = 44
     /** Without a rail, require room for the host's own rail to have existed. */
@@ -214,13 +213,13 @@ window.__ModuleLoader__.load({
       let downTop
       if (rail !== null) {
         const railRect = rail.getBoundingClientRect()
-        // Centre the glyphs on the tick bars, not on the wider rail column.
-        left = railRect.left + TICK_CENTER_PX - BUTTON_PX / 2
+        // Flush with the resting tick's left edge, not the wider rail column.
+        left = railRect.left - (BUTTON_PX - ICON_PX) / 2
         upTop = railRect.top - EDGE_GAP_PX - BUTTON_PX
         downTop = railRect.bottom + EDGE_GAP_PX
       } else {
         // No rail to cap: keep the deliberate one-turn fallback as a centred pair.
-        left = scrollerRect.left + 12 + TICK_CENTER_PX - BUTTON_PX / 2
+        left = scrollerRect.left + 12 - (BUTTON_PX - ICON_PX) / 2
         upTop = bandTop + (bandBottom - bandTop - STACK_HEIGHT_PX) / 2
         downTop = upTop + BUTTON_PX + STACK_GAP_PX
       }
@@ -275,7 +274,8 @@ window.__ModuleLoader__.load({
         width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none',
         'aria-hidden': true, focusable: false,
       }, h('path', {
-        d: up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+        // Span the whole 14px box so the glyph is as wide as a resting tick.
+        d: up ? 'M2 16l10-9 10 9' : 'M2 8l10 9 10-9',
         stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round',
       }))
     }
