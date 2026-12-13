@@ -8,7 +8,7 @@ Adds a compact **previous / next prompt** pair just above the turn rail in the c
 - **↓ Next prompt** — moves to the following prompt. On the last prompt it scrolls to the bottom of the conversation.
 - A direction is greyed out when there is nothing further in that direction, instead of doing nothing.
 
-The pair follows the turn rail: same left gutter, same width, docked above it. If there is no room above the rail it docks below; if neither fits, it is not rendered at all. In a single-turn conversation (where the host does not draw the rail) it falls back to the vertical centre of the same gutter, as long as that gutter is wide enough. It disappears when the layout is too narrow for the gutter, when no conversation is visible, or when nothing would move.
+The two buttons cap the two ends of the turn rail: same left gutter, same width, `↑` just above the ladder and `↓` just below it, so the rail reads as one control. Their positions follow the rail's measured length, so they adapt to the window and to the number of turns. If the two ends would collide, nothing is rendered. In a single-turn conversation (where the host does not draw the rail) the pair falls back to the vertical centre of the same gutter, as long as that gutter is wide enough. It disappears when the layout is too narrow for the gutter, when no conversation is visible, or when nothing would move.
 
 ## Requirements and limits
 

@@ -16,14 +16,14 @@ When the model answers with a long text, you also want to land on the top of the
 
 ## What it does (v0.1.0)
 
-A compact `↑ ↓` control docked to the top of the turn rail:
+Two 28 px buttons that cap the two ends of the turn rail — `↑` just above the ladder, `↓` just below it — so the rail reads as one control and follows its length on any window size:
 
 | | |
 |---|---|
 | `↑` | The first press lands on the prompt of the turn you are currently reading; each further press walks one prompt further back. Disabled at the first prompt. |
 | `↓` | Moves to the next prompt; at the last prompt it scrolls to the bottom of the conversation. |
 
-It hides itself when there is no rail (fewer than two turns, narrow window), when no conversation is visible, or when the DOM it relies on is gone. It never covers transcript text: if there is no room above or below the rail, it does not render.
+It hides itself when the layout is too narrow for the gutter, when no conversation is visible, or when the DOM it relies on is gone. It never covers transcript text: if the two ends would collide, it does not render. In a single-turn conversation (the host draws no rail) the pair falls back to the vertical centre of the same gutter.
 
 At the oldest loaded prompt, if the transcript still has an earlier page, the up button is relabelled **Load earlier prompts** and jumps to the top so the host can page it in. Neither button is ever enabled for a move that would not change anything.
 

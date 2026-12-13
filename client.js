@@ -18,7 +18,10 @@ window.__ModuleLoader__.load({
     const NS = 'better-jump-to-prompt'
     /** Top gap the host's own turn jump uses (`scrollToTurn` aligns at 24px). */
     const OFFSET_PX = 24
-    const GAP_PX = 8
+    /** Gap between a button and the rail's end; the host reserves 32px per end. */
+    const EDGE_GAP_PX = 4
+    /** Gap between the two buttons in the no-rail fallback. */
+    const STACK_GAP_PX = 6
     const BUTTON_PX = 28
     const STACK_HEIGHT_PX = BUTTON_PX * 2 + 6
     /** Minimum left gutter that can hold the 28px column without touching text. */
@@ -67,8 +70,8 @@ window.__ModuleLoader__.load({
     // The host rail right-aligns 20px ticks inside a 28px column, so the glyph
     // is inset by the same 8px to sit on the ticks instead of the column centre.
     const STYLE = `
-.bjp-stack{position:fixed;z-index:60;width:${BUTTON_PX}px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
-.bjp-btn{pointer-events:auto;box-sizing:border-box;width:${BUTTON_PX}px;height:${BUTTON_PX}px;display:flex;align-items:center;justify-content:center;padding:0 0 0 8px;margin:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.bjp-layer{position:fixed;inset:0;z-index:60;pointer-events:none}
+.bjp-btn{position:absolute;pointer-events:auto;box-sizing:border-box;width:${BUTTON_PX}px;height:${BUTTON_PX}px;display:flex;align-items:center;justify-content:center;padding:0 0 0 8px;margin:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bjp-btn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .bjp-btn:active:not(:disabled){background:var(--dsw-alias-bg-layer-1)}
 .bjp-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
@@ -196,20 +199,26 @@ window.__ModuleLoader__.load({
       const bandBottom = composerRect !== null && composerRect.height > 0 ? composerRect.top : scrollerRect.bottom
       if (bandBottom - bandTop < STACK_HEIGHT_PX + 16) return null
 
+      // The buttons cap the rail's two ends, so the ladder reads as one control.
+      // The host caps the rail at `band - 64`, which reserves 32px per end:
+      // a 28px button plus this gap always fits at the extreme.
       let left
-      let top
+      let upTop
+      let downTop
       if (rail !== null) {
         const railRect = rail.getBoundingClientRect()
         left = railRect.left
-        top = railRect.top - GAP_PX - STACK_HEIGHT_PX
-        if (top < bandTop + 4) {
-          top = railRect.bottom + GAP_PX
-          if (top + STACK_HEIGHT_PX > bandBottom - 4) return null
-        }
+        upTop = railRect.top - EDGE_GAP_PX - BUTTON_PX
+        downTop = railRect.bottom + EDGE_GAP_PX
       } else {
+        // No rail to cap: keep the deliberate one-turn fallback as a centred pair.
         left = scrollerRect.left + 12
-        top = bandTop + (bandBottom - bandTop - STACK_HEIGHT_PX) / 2
+        upTop = bandTop + (bandBottom - bandTop - STACK_HEIGHT_PX) / 2
+        downTop = upTop + BUTTON_PX + STACK_GAP_PX
       }
+      upTop = Math.max(bandTop + 2, upTop)
+      downTop = Math.min(bandBottom - 2 - BUTTON_PX, downTop)
+      if (upTop + BUTTON_PX > downTop - 2) return null
 
       const { prev, next, canLoad } = resolve(scroller, rows, root)
       const limit = scrollLimit(scroller)
@@ -221,7 +230,8 @@ window.__ModuleLoader__.load({
       if (!canUp && !canDown) return null
       return {
         left: Math.round(left),
-        top: Math.round(top),
+        upTop: Math.round(upTop),
+        downTop: Math.round(downTop),
         canUp,
         canDown,
         upLoad: upTarget === null,
@@ -285,7 +295,7 @@ window.__ModuleLoader__.load({
             }
             const signature = next === null
               ? 'none'
-              : `${next.left},${next.top},${next.canUp ? 1 : 0}${next.canDown ? 1 : 0}${next.upLoad ? 1 : 0}${next.downBottom ? 1 : 0}`
+              : `${next.left},${next.upTop},${next.downTop},${next.canUp ? 1 : 0}${next.canDown ? 1 : 0}${next.upLoad ? 1 : 0}${next.downBottom ? 1 : 0}`
             if (signature === lastSignature) return
             lastSignature = signature
             setLayout(next)
@@ -340,18 +350,18 @@ window.__ModuleLoader__.load({
         return h(React.Fragment, null,
           h('style', { key: 'style' }, STYLE),
           h('div', {
-            key: 'stack',
-            className: 'bjp-stack',
-            'data-bjp-stack': '',
+            key: 'layer',
+            className: 'bjp-layer',
+            'data-bjp-layer': '',
             role: 'group',
             'aria-label': t('label'),
-            style: { left: `${layout.left}px`, top: `${layout.top}px` },
           },
           h('button', {
             key: 'prev',
             type: 'button',
             className: 'bjp-btn',
             'data-bjp-btn': 'prev',
+            style: { left: `${layout.left}px`, top: `${layout.upTop}px` },
             disabled: !layout.canUp,
             'aria-label': upLabel,
             title: upLabel,
@@ -362,6 +372,7 @@ window.__ModuleLoader__.load({
             type: 'button',
             className: 'bjp-btn',
             'data-bjp-btn': 'next',
+            style: { left: `${layout.left}px`, top: `${layout.downTop}px` },
             disabled: !layout.canDown,
             'aria-label': downLabel,
             title: downLabel,

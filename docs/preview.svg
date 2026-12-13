@@ -1,30 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Preview">
   <rect width="640" height="360" fill="#0b1220"/>
-  <rect x="40" y="36" width="560" height="288" rx="12" fill="#111b2e" stroke="#1e2b45"/>
+  <rect x="40" y="30" width="560" height="300" rx="12" fill="#111b2e" stroke="#1e2b45"/>
   <!-- transcript column -->
-  <rect x="120" y="60" width="380" height="240" rx="8" fill="#0e1728"/>
+  <rect x="120" y="52" width="380" height="256" rx="8" fill="#0e1728"/>
   <g fill="#22314f">
-    <rect x="140" y="78" width="200" height="10" rx="5"/>
-    <rect x="140" y="130" width="340" height="8" rx="4"/>
-    <rect x="140" y="150" width="300" height="8" rx="4"/>
-    <rect x="140" y="170" width="330" height="8" rx="4"/>
-    <rect x="140" y="190" width="240" height="8" rx="4"/>
-    <rect x="140" y="232" width="200" height="10" rx="5"/>
-    <rect x="140" y="262" width="320" height="8" rx="4"/>
+    <rect x="140" y="72" width="200" height="10" rx="5"/>
+    <rect x="140" y="122" width="340" height="8" rx="4"/>
+    <rect x="140" y="142" width="300" height="8" rx="4"/>
+    <rect x="140" y="162" width="330" height="8" rx="4"/>
+    <rect x="140" y="182" width="240" height="8" rx="4"/>
+    <rect x="140" y="226" width="200" height="10" rx="5"/>
+    <rect x="140" y="256" width="320" height="8" rx="4"/>
+    <rect x="140" y="276" width="280" height="8" rx="4"/>
   </g>
-  <!-- rail -->
+  <!-- rail: ticks capped by the two buttons -->
   <g fill="#7dd3fc">
     <rect x="96" y="150" width="12" height="3" rx="1.5"/>
     <rect x="96" y="166" width="12" height="3" rx="1.5"/>
     <rect x="96" y="182" width="12" height="3" rx="1.5"/>
     <rect x="96" y="198" width="12" height="3" rx="1.5"/>
   </g>
-  <!-- docked prev/next -->
+  <!-- up cap -->
   <g>
-    <rect x="88" y="96" width="28" height="28" rx="8" fill="#1b2b48"/>
-    <path d="M96 114l6-6 6 6" stroke="#dbe6f5" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="88" y="130" width="28" height="28" rx="8" fill="#16233c" opacity="0.5"/>
-    <path d="M96 140l6 6 6-6" stroke="#5b7296" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="88" y="112" width="28" height="28" rx="8" fill="#1b2b48"/>
+    <path d="M96 130l6-6 6 6" stroke="#dbe6f5" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="320" y="330" text-anchor="middle" fill="#5b7296" font-family="system-ui, sans-serif" font-size="12">prev / next prompt docked above the turn rail</text>
+  <!-- down cap -->
+  <g>
+    <rect x="88" y="208" width="28" height="28" rx="8" fill="#1b2b48"/>
+    <path d="M96 222l6 6 6-6" stroke="#dbe6f5" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="320" y="352" text-anchor="middle" fill="#5b7296" font-family="system-ui, sans-serif" font-size="12">prev / next cap the two ends of the turn rail</text>
 </svg>
