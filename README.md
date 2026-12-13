@@ -1,48 +1,48 @@
-# dsh-better-conversation-turn-jump
+# dsh-better-conversation-turn-jump · 更好的对话轮次跳转
 
-In DeepSeek Harness, the model often produces long replies; and when it has been working for a long time, you may have forgotten what you asked earlier. A better way to read such a reply is to return to where the previous exchange began and read the answer from its first line, with your own message in view. Today that means clicking the matching tick on the turn rail beside the conversation: the ticks are narrow, so the mouse has to be aimed carefully, and clicking is the only option — there is no "previous / next" movement, so it is not easy to use, and not elegant.
+[English](README.en.md) · 中文
 
-This plugin adds a simple, clear arrow at each end of the turn rail: one click steps turn by turn to the previous or next exchange. With the mouse over the turn rail, the mouse wheel or a two-finger swipe on a trackpad does the same, making it easier to move around a multi-turn conversation.
+在 DeepSeek Harness 中，模型会经常给出长段文本回复，并且如果模型工作时间过长，你可能已经忘记之前提出的对话内容。因此更理想的阅读回复方式是跳回上一次对话开始的位置，结合你的对话，从头开始阅读模型的回复。为了实现这一点，目前只能在对话左侧的轮次导航条上点击对应的横条：横条很窄，鼠标得仔细对准，并且它只支持点击，没有「上一条 / 下一条」这样的相对移动，易用性不佳，不够优雅。
 
-[中文说明](README.zh.md)
+这个插件在轮次导航条的上下两端各增加了一个简洁明确的箭头，鼠标点击即可逐轮切换到上一轮或下一轮对话。同时，鼠标停放在轮次导航条上时，使用鼠标滚轮或者触控板双指滑动也可以实现同样的切换，让你在多轮对话里来回跳转更加方便。
 
 ---
 
-![Two arrows at the ends of the turn rail](docs/preview.svg)
+![轮次导航条两端的上下箭头](docs/preview.svg)
 
-## When it helps
+## 适用场景
 
-- **Re-reading a long answer.** To read a reply again from the start, click the up arrow to return to that exchange's prompt and read from the first line.
-- **Stepping through recent exchanges.** Click the arrows or use the wheel to move one exchange at a time.
-- **Using a mouse or a trackpad.** Keep the pointer over the turn rail and scroll; there is no tick to aim at.
+- **重读长回复**：希望从头再看一遍回复时，点击上箭头回到本轮对话的提问，从第一行重新阅读。
+- **回看近期对话**：连续点击箭头或使用滚轮，在相邻轮次之间逐条切换。
+- **使用鼠标或触控板操作**：指针停留在轮次导航条上滚动即可切换，无需对准某一根横条。
 
-## Features
+## 功能
 
-- **Up arrow** — at the top of the turn rail. Each click steps to the previous exchange; the first click returns to the one being read, so the answer can be read again from its beginning.
-- **Down arrow** — at the bottom of the turn rail. Each click steps to the next exchange; on the last one it scrolls to the end of the conversation.
-- **Wheel and trackpad** — with the pointer over the turn rail, one mouse-wheel notch or one two-finger swipe on a trackpad steps one exchange.
-- **Boundary state** — a direction with no destination is disabled.
+- **上箭头**：位于轮次导航条顶部。每次点击切换到上一轮对话；首次点击会定位到当前正在阅读的这一轮，便于从回复开头重新阅读。
+- **下箭头**：位于轮次导航条底部。每次点击切换到下一轮对话；已是最后一轮时，滚动到对话末尾。
+- **滚轮与触控板**：指针位于轮次导航条上时，鼠标滚轮每转动一格、触控板每次双指滑动，切换一轮对话。
+- **边界状态**：不存在更早或更晚的轮次时，对应按钮置灰，避免无效点击。
 
-The arrows and the scroll gestures follow one rule and land in the same place.
+箭头与滚动操作遵循同一套跳转规则，落点一致。
 
-## Install
+## 安装
 
-Developed and verified on **DeepSeek Harness 0.3.0-rc.1**; it works as expected.
+本插件在 **DeepSeek Harness 0.3.0-rc.1** 上开发并验证，可正常使用。
 
 ```sh
 git clone https://github.com/kyriez0427/dsh-better-conversation-turn-jump.git
 ```
 
-In Harness, open **Plugins → Add plugin** and choose the cloned directory. If the arrows do not appear immediately, reload the page.
+在 Harness 中打开 **Plugins → Add plugin**，选择克隆得到的目录。若箭头未立即显示，请刷新页面。
 
-To remove it: **Plugins** → remove that entry.
+卸载：在 **Plugins** 中移除对应条目。
 
-## Privacy
+## 隐私
 
-The plugin reads only the positions of DSH's page elements in the local page, to dock the two arrows on the turn rail and to determine where you are reading. It does not access message content, account details, credentials, or any other sensitive data.
+插件仅在本机页面内读取 DSH 界面元素的位置，用于将两个按钮贴靠在轮次导航条两端，并判断当前的阅读位置；不会读取消息内容、账号信息、凭据或任何其他敏感数据。
 
-It makes no network requests, writes nothing to local storage, and reports nothing.
+此外，插件不发起网络请求、不写入本地存储，也不上报任何数据。
 
-## License
+## 许可
 
 MIT
