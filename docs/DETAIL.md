@@ -1,10 +1,6 @@
 # Better jump to prompt
 
-Adds prompt navigation to the conversation: an arrow at each end of the turn rail steps to the previous or next prompt, and with the pointer over the rail the wheel does the same — making it easier to move around the conversation.
-
-## Background
-
-DSH's turn rail is click-only: each tick corresponds to one turn, and jumping requires aiming at its tick. There is no relative "previous / next" movement, which makes frequent prompt switching more work than it should be.
+Getting back to the start of a previous exchange means clicking the matching tick on the turn rail beside the conversation: the ticks are small and need careful aiming, and there is no "previous / next" movement. This plugin puts an arrow at each end of that rail — click to step to the previous or next prompt, or use the wheel while the pointer is over it — making it easier to move around the conversation.
 
 ## Features
 

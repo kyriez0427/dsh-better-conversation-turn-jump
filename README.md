@@ -1,21 +1,14 @@
 # dsh-better-jump-to-prompt
 
-Adds prompt navigation to DeepSeek Harness: an arrow at each end of the turn rail steps to the previous or next prompt, and with the pointer over the rail the wheel does the same — making it easier to move around the conversation.
+Today, getting back to the start of a previous exchange means clicking the matching tick on the turn rail beside the conversation. The ticks are small, so they need careful aiming with the mouse; and the rail only responds to clicks, with no "previous / next" movement — the interaction is not elegant.
+
+This plugin puts an arrow at each end of that rail: click to step to the previous or next prompt, or, with the pointer over the rail, use the wheel for the same thing — making it easier to move around the conversation.
 
 [中文说明](README.zh.md)
 
 ---
 
 ![Two arrows at the ends of the turn rail](docs/preview.svg)
-
-## Background
-
-DSH places a turn rail beside the conversation: one tick per turn, and clicking a tick jumps to that turn.
-
-That suits precise navigation to a specific turn, but clicking is the only interaction, which is not elegant:
-
-- the ticks are small and need careful aiming;
-- there is no relative "previous / next" movement.
 
 ## When it helps
 
@@ -25,9 +18,10 @@ That suits precise navigation to a specific turn, but clicking is the only inter
 
 ## Features
 
-- **Arrows at both ends** — each click jumps to the adjacent prompt. The first click on the up arrow returns to the prompt of the turn being read, so the answer can be read again from its beginning.
-- **Wheel gesture** — with the pointer over the rail, one mouse-wheel notch or one two-finger swipe on a trackpad moves one prompt; the pointer does not need to move.
-- **Boundary state** — when there is no earlier or later prompt, the corresponding button is disabled.
+- **Up arrow** — at the top of the rail. Each click jumps to the previous prompt; the first click returns to the prompt of the turn being read, so the answer can be read again from its beginning.
+- **Down arrow** — at the bottom of the rail. Each click jumps to the next prompt; at the last prompt it scrolls to the end of the conversation.
+- **Wheel** — with the pointer over the rail, one mouse-wheel notch or one two-finger swipe on a trackpad moves one prompt.
+- **Boundary state** — a direction with no destination is disabled.
 
 The arrows and the wheel follow one rule and land in the same place.
 
