@@ -20,9 +20,9 @@
     <rect x="96" y="194" width="12" height="3" rx="1.5"/>
   </g>
   <rect x="96" y="208" width="20" height="3" rx="1.5" fill="#1f2329"/>
-  <!-- up cap -->
-  <path d="M93 126l6-7 6 7" fill="none" stroke="#5b6472" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- down cap -->
-  <path d="M93 226l6 7 6-7" fill="none" stroke="#5b6472" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- up cap: 14px wide, left edge flush with the ticks (x=96), 20px above the first tick -->
+  <path d="M96 132 L103 125 L110 132" fill="none" stroke="#5b6472" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- down cap: mirrored, 20px below the last tick -->
+  <path d="M96 231 L103 238 L110 231" fill="none" stroke="#5b6472" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="320" y="344" text-anchor="middle" fill="#8a94a3" font-family="system-ui, sans-serif" font-size="12">prev / next prompt cap the two ends of the turn rail</text>
 </svg>
