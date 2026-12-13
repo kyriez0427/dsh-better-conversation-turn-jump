@@ -18,6 +18,12 @@ That suits precise navigation to a specific turn, but click-only interaction is 
 - clicking is the only input — there is no previous/next movement;
 - after a long answer, returning to the prompt just sent still means moving the pointer and locating the right tick.
 
+## When it helps
+
+- **Re-reading a long answer.** When the reply is long and you want to read it again from the start, press the up arrow to return to that turn's prompt and read from its first line.
+- **Walking through the last few prompts.** Press the arrows repeatedly, or use the wheel, to move one prompt at a time.
+- **Working on a trackpad.** Keep the pointer over the rail and scroll; there is no small tick to aim at.
+
 ## Features
 
 - **Arrows at both ends** — each click moves to the adjacent prompt. The first press of the up arrow returns to the prompt of the turn being read, so the answer can be read again from its beginning.
