@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Jump straight to any prompt in DeepSeek Harness — two arrows beside the conversation, a mouse wheel, or a two-finger swipe",
+  "description": "更好的每轮对话跳转 in DSH — 对话旁的两个箭头，滚轮与触控板同样可用",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
