@@ -286,10 +286,14 @@ window.__ModuleLoader__.load({
         width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none',
         'aria-hidden': true, focusable: false,
       }, h('path', {
-        // Span the whole 14px box and mirror about the box centre, so the two
-        // caps sit at exactly the same distance from their tick.
-        d: up ? 'M2 16l10-8 10 8' : 'M2 8l10 8 10-8',
-        stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round',
+        // Rounded apex: the two arms meet through a small quadratic fillet and
+        // the stroke is heavier than a hairline, so the caps read as soft
+        // chevrons instead of sharp Vs. Both paths mirror about the box centre
+        // so the caps sit at exactly the same distance from their tick.
+        d: up
+          ? 'M2.8 15.6 L10.6 8.6 Q12 7.4 13.4 8.6 L21.2 15.6'
+          : 'M2.8 7.4 L10.6 14.4 Q12 15.6 13.4 14.4 L21.2 7.4',
+        stroke: 'currentColor', strokeWidth: 2.6, strokeLinecap: 'round', strokeLinejoin: 'round',
       }))
     }
 
