@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Jump between your prompts with a button pair on the turn rail or a wheel gesture",
+  "description": "Better prompt navigation for DeepSeek Harness: jump to any of your prompts with two arrows on the turn rail, a wheel, or a two-finger scroll",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
