@@ -20,10 +20,10 @@ This plugin adds a simple, clear arrow at each end of the turn rail: one click s
 
 - **Up arrow** — at the top of the turn rail. Each click steps to the previous exchange; the first click returns to the one being read, so the answer can be read again from its beginning.
 - **Down arrow** — at the bottom of the turn rail. Each click steps to the next exchange; on the last one it scrolls to the end of the conversation.
-- **Wheel** — with the pointer over the turn rail, one mouse-wheel notch or one two-finger swipe on a trackpad steps one exchange.
+- **Wheel and trackpad** — with the pointer over the turn rail, one mouse-wheel notch or one two-finger swipe on a trackpad steps one exchange.
 - **Boundary state** — a direction with no destination is disabled.
 
-The arrows and the wheel follow one rule and land in the same place.
+The arrows and the scroll gestures follow one rule and land in the same place.
 
 ## Install
 
