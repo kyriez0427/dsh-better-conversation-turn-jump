@@ -87,6 +87,7 @@ window.__ModuleLoader__.load({
 .bjp-btn:disabled{color:var(--dsw-alias-state-idle-primary);opacity:.45;cursor:default}
 @media (prefers-reduced-motion: reduce){.bjp-btn{transition:none}}
 `
+    const STYLE_ELEMENT = h('style', { key: 'style' }, STYLE)
 
     let warnedContract = false
     function warnContractOnce() {
@@ -207,7 +208,8 @@ window.__ModuleLoader__.load({
       const nextIndex = lastAtOrAbove(line + 4) + 1
       const prevTarget = prev >= 0 ? clamp(topOf(prev) - OFFSET_PX) : null
       const nextTarget = nextIndex < rows.length ? clamp(topOf(nextIndex) - OFFSET_PX) : limit
-      const canLoad = canLoadEarlier(root)
+      // Only the "nothing above" case can fall back to loading history.
+      const canLoad = prevTarget === null ? canLoadEarlier(root) : false
       return {
         scroller,
         rows,
@@ -218,27 +220,30 @@ window.__ModuleLoader__.load({
         nextIndex,
         nextTarget,
         canLoad,
-        canUp: prevTarget !== null ? prevTarget < scrollTop - MIN_STEP_PX : canLoad,
+        // Scrolling to the top of a transcript already at the top moves
+        // nothing, so a pending "load earlier" is not a usable direction.
+        canUp: prevTarget !== null ? prevTarget < scrollTop - MIN_STEP_PX : canLoad && scrollTop > 1,
         canDown: nextTarget > scrollTop + MIN_STEP_PX,
-        gutter: rows[0].getBoundingClientRect().left - rect.left,
       }
     }
 
     /** Dock geometry plus button states; null means "show nothing". */
-    function measure() {
-      const chat = visibleChat()
-      if (chat === null) return null
-      const { root, scroller } = chat
+    function measure(chat) {
+      const context = chat === undefined ? visibleChat() : chat
+      if (context === null) return null
+      const { root, scroller } = context
       if (scroller.querySelector('[data-chat-flow]') === null) {
         if (scroller.scrollHeight > 0) warnContractOnce()
         return null
       }
-      const state = plan(chat)
-      if (state === null || state.gutter < MIN_GUTTER_PX) return null
+      const state = plan(context)
+      if (state === null) return null
+      const gutter = state.rows[0].getBoundingClientRect().left - state.rect.left
+      if (gutter < MIN_GUTTER_PX) return null
       const rail = railOf(root)
       // Without a rail the host has hidden its own column (narrow layout), so
       // only a genuinely wide gutter keeps a deliberate one-turn fallback.
-      if (rail === null && state.gutter < FALLBACK_GUTTER_PX) return null
+      if (rail === null && gutter < FALLBACK_GUTTER_PX) return null
 
       const composer = root.querySelector('[data-conversation-region="composer"]')
       const composerRect = composer === null ? null : composer.getBoundingClientRect()
@@ -359,11 +364,11 @@ window.__ModuleLoader__.load({
           let lastSignature = 'none'
           let bound = { scroller: null, rail: null, composer: null }
           let observer = null
-          const run = () => {
+          const run = chat => {
             if (cancelled) return
             let next = null
             try {
-              next = measure()
+              next = measure(chat)
             } catch {
               next = null
             }
@@ -385,23 +390,23 @@ window.__ModuleLoader__.load({
             const scroller = chat === null ? null : chat.scroller
             const rail = chat === null ? null : railOf(chat.root)
             const composer = chat === null ? null : chat.root.querySelector('[data-conversation-region="composer"]')
-            if (scroller === bound.scroller && rail === bound.rail && composer === bound.composer) return
+            if (scroller === bound.scroller && rail === bound.rail && composer === bound.composer) return chat
             if (observer !== null) { observer.disconnect(); observer = null }
             if (bound.scroller !== null) bound.scroller.removeEventListener('scroll', schedule)
             bound = { scroller, rail, composer }
-            if (scroller === null) return
+            if (scroller === null) return chat
             scroller.addEventListener('scroll', schedule, { passive: true })
             if (typeof ResizeObserver === 'function') {
               observer = new ResizeObserver(schedule)
-              for (const target of [scroller, rail, composer]) {
-                if (target !== null) observer.observe(target)
-              }
+              observer.observe(scroller)
+              if (rail !== null) observer.observe(rail)
+              if (composer !== null) observer.observe(composer)
             }
+            return chat
           }
           const tick = () => {
             if (document.hidden) return
-            bind()
-            run()
+            run(bind())
           }
           // Wheel over the rail jumps one prompt per gesture; the listener is
           // non-passive because handling the gesture must also stop the rail's
@@ -409,6 +414,8 @@ window.__ModuleLoader__.load({
           let latch = { accumulated: 0, fired: false, lastAt: -Infinity, lastDelta: 0, lastMagnitude: 0 }
           const onWheel = event => {
             if (!visibleRef.current || event.defaultPrevented) return
+            // Trackpad pinch-to-zoom arrives as ctrl+wheel; never treat it as a step.
+            if (event.ctrlKey) return
             const rail = bound.rail
             if (rail === null) return
             if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
@@ -417,7 +424,11 @@ window.__ModuleLoader__.load({
             if (event.clientX < rect.left - pad || event.clientX > rect.right + pad) return
             if (event.clientY < rect.top - BUTTON_PX - pad || event.clientY > rect.bottom + BUTTON_PX + pad) return
             event.preventDefault()
-            const step = wheelStep(latch, event.deltaY, event.timeStamp || performance.now())
+            // Line- and page-mode wheels report counts, not pixels.
+            const unit = event.deltaMode === 1 ? 16
+              : event.deltaMode === 2 ? (bound.scroller === null ? 800 : bound.scroller.clientHeight)
+                : 1
+            const step = wheelStep(latch, event.deltaY * unit, event.timeStamp || performance.now())
             latch = step.next
             if (step.direction !== 0) go(!prefersReducedMotion(), step.direction)
           }
@@ -443,7 +454,7 @@ window.__ModuleLoader__.load({
         const upLabel = !layout.canUp ? t('noPrev') : layout.upLoad ? t('load') : t('prev')
         const downLabel = !layout.canDown ? t('noNext') : layout.downBottom ? t('bottom') : t('next')
         return h(React.Fragment, null,
-          h('style', { key: 'style' }, STYLE),
+          STYLE_ELEMENT,
           h('div', {
             key: 'layer',
             className: 'bjp-layer',
