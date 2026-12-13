@@ -1,6 +1,6 @@
 # Better jump to prompt
 
-Getting back to the start of a previous exchange means clicking the matching tick on the turn rail beside the conversation: the ticks are small and need careful aiming, and there is no "previous / next" movement. This plugin puts an arrow at each end of that rail — click to step to the previous or next prompt, or use the wheel while the pointer is over it — making it easier to move around the conversation.
+To get back to the start of a previous exchange, you currently have to click the matching tick on the turn rail beside the conversation. The ticks are narrow, so the mouse has to be aimed carefully, and the rail only responds to clicks, with no "previous / next" movement. This plugin adds an arrow at each end of that rail: one click steps to the previous or next prompt, and with the mouse over the rail, the wheel does the same — making it easier to move around the conversation.
 
 ## Features
 

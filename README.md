@@ -1,8 +1,8 @@
 # dsh-better-jump-to-prompt
 
-Today, getting back to the start of a previous exchange means clicking the matching tick on the turn rail beside the conversation. The ticks are small, so they need careful aiming with the mouse; and the rail only responds to clicks, with no "previous / next" movement — the interaction is not elegant.
+To get back to the start of a previous exchange, you currently have to click the matching tick on the turn rail beside the conversation. The ticks are narrow, so the mouse has to be aimed carefully; and the rail only responds to clicks, with no "previous / next" movement — the interaction is not elegant.
 
-This plugin puts an arrow at each end of that rail: click to step to the previous or next prompt, or, with the pointer over the rail, use the wheel for the same thing — making it easier to move around the conversation.
+This plugin adds an arrow at each end of that rail: one click steps to the previous or next prompt, and with the mouse over the rail, the wheel does the same — making it easier to move around the conversation.
 
 [中文说明](README.zh.md)
 
