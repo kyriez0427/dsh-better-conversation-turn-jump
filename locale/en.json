@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Better jump to prompt",
-    "description": "Adds previous and next prompt buttons above the turn rail, so you can step through your own prompts and start reading a long answer from its first line.",
+    "description": "Adds a previous/next prompt pair to the turn rail, driven by its two buttons or a wheel gesture, so you can step through your own prompts and start a long answer from its first line.",
     "detail": "docs/DETAIL.md"
   }
 }

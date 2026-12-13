@@ -1,4 +1,4 @@
-# Better jump to prompt · 跳转按钮
+# Better jump to prompt · 更好的提问跳转
 
 <p align="center"><img src="icon.svg" width="72" height="72" alt="插件图标"></p>
 
@@ -27,7 +27,7 @@
 需要 **DeepSeek Harness 0.3.0-rc.1**。
 
 ```sh
-git clone https://github.com/kyriez0427/better-jump-to-prompt-buttons.git
+git clone https://github.com/kyriez0427/better-jump-to-prompt.git
 ```
 
 然后在 Harness 里：**Plugins → Add plugin → 选择克隆下来的目录**。如果按钮没有马上出现，刷新一下页面。

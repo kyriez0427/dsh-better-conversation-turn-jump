@@ -27,7 +27,7 @@ It also helps on a trackpad: a rail tick is a 28×10 target you have to aim at, 
 Works with **DeepSeek Harness 0.3.0-rc.1**.
 
 ```sh
-git clone https://github.com/kyriez0427/better-jump-to-prompt-buttons.git
+git clone https://github.com/kyriez0427/better-jump-to-prompt.git
 ```
 
 Then in Harness: **Plugins → Add plugin → choose the cloned folder**. If the buttons do not show up right away, reload the page.

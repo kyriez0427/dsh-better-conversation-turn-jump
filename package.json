@@ -1,9 +1,9 @@
 {
-  "name": "better-jump-to-prompt-buttons",
+  "name": "better-jump-to-prompt",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Previous/next prompt buttons docked above the turn rail",
+  "description": "Jump between your prompts with a button pair on the turn rail or a wheel gesture",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -32,5 +32,16 @@
   },
   "engines": {
     "dsh": "^0.3.0-rc.1"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "prompt-navigation",
+    "conversation"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kyriez0427/better-jump-to-prompt.git"
   }
 }
