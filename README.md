@@ -24,7 +24,7 @@ A direction that has nowhere to go is greyed out.
 Works with **DeepSeek Harness 0.3.0-rc.1**.
 
 ```sh
-git clone https://github.com/kyriez0427/better-jump-to-prompt.git
+git clone https://github.com/kyriez0427/better-jump-to-prompt-buttons.git
 ```
 
 Then in Harness: **Plugins → Add plugin → choose the cloned folder**. If the buttons do not show up right away, reload the page.

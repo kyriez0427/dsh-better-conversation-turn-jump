@@ -1,4 +1,4 @@
-# better-jump-to-prompt · 可行性评估与实现方案
+# better-jump-to-prompt-buttons · 可行性评估与实现方案
 
 > 状态：**v0.1.0 已实现，并已装进本机 profile**（M0–M2 完成；M3 快捷键、M4 Config 未做）
 > 评估对象：DeepSeek Harness `0.3.0-rc.1`（macOS Desktop，profile `desktop`）
@@ -222,7 +222,7 @@ config:
 
 ### 5.7 空操作安全
 
-找不到对话、找不到轮子、找不到行、属性缺失 → 不抛错，只记一次 `[better-jump-to-prompt] unsupported DOM contract`，控件保持隐藏。功能消失，页面不会坏。
+找不到对话、找不到轮子、找不到行、属性缺失 → 不抛错，只记一次 `[better-jump-to-prompt-buttons] unsupported DOM contract`，控件保持隐藏。功能消失，页面不会坏。
 
 ### 5.8 性能与尺寸 / 分辨率兼容（v0.1.2 优化）
 
@@ -245,9 +245,9 @@ config:
 ## 6. 包结构
 
 ```
-better-jump-to-prompt/
+better-jump-to-prompt-buttons/
 ├── package.json          # name/exports/files + dsh.bundle.patch + dsh.client + engines.dsh
-├── cordis.patch.yml      # - insert: [{ id: better-jump-to-prompt, name: <pkg>, config: {} }]
+├── cordis.patch.yml      # - insert: [{ id: better-jump-to-prompt-buttons, name: <pkg>, config: {} }]
 ├── index.js              # Host 半边：export function apply() {}（无 Host 逻辑，仅占位）
 ├── client.js             # 浏览器半边：window.__ModuleLoader__.load({ id, factory(require) })
 ├── locale/{en,zh}.json   # meta.title / meta.description / 按钮文案
@@ -261,7 +261,7 @@ better-jump-to-prompt/
 
 ```json
 {
-  "name": "better-jump-to-prompt",
+  "name": "better-jump-to-prompt-buttons",
   "version": "0.1.0",
   "type": "module",
   "exports": { ".": "./index.js", "./client": "./client.js",

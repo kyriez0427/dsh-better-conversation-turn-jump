@@ -1,5 +1,5 @@
 /**
- * better-jump-to-prompt — Client half.
+ * better-jump-to-prompt-buttons — Client half.
  *
  * Caps the host's turn rail with prev/next prompt buttons and walks the reader
  * between their own prompts. The host exposes no "scroll to message" API, so
@@ -9,13 +9,13 @@
  * nothing" rather than breaking the page.
  */
 window.__ModuleLoader__.load({
-  id: 'better-jump-to-prompt',
+  id: 'better-jump-to-prompt-buttons',
   factory(require) {
     const React = require('react')
     const { useEffect, useState } = React
     const h = React.createElement
 
-    const NS = 'better-jump-to-prompt'
+    const NS = 'better-jump-to-prompt-buttons'
     /** Top gap the host's own turn jump uses (`scrollToTurn` aligns at 24px). */
     const OFFSET_PX = 24
     /** Gap between a cap and the rail end; the host reserves 32px per end. */
@@ -88,7 +88,7 @@ window.__ModuleLoader__.load({
     function warnContractOnce() {
       if (warnedContract) return
       warnedContract = true
-      console.warn('[better-jump-to-prompt] unsupported DOM contract: no [data-chat-flow] in the chat scrollport')
+      console.warn('[better-jump-to-prompt-buttons] unsupported DOM contract: no [data-chat-flow] in the chat scrollport')
     }
 
     // ---------------------------------------------------------------- adapter
@@ -425,12 +425,12 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
-        ctx.effect(() => ctx.locale.register(NS, DICTS), 'better-jump-to-prompt: dictionaries')
+        ctx.effect(() => ctx.locale.register(NS, DICTS), 'better-jump-to-prompt-buttons: dictionaries')
         const t = ctx.locale.bind(NS)
         const Controls = createControls(t, ctx)
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay',
-          id: 'better-jump-to-prompt',
+          id: 'better-jump-to-prompt-buttons',
           order: 50,
           label: () => t('label'),
         }, Controls))
