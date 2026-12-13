@@ -414,8 +414,10 @@ window.__ModuleLoader__.load({
           let latch = { accumulated: 0, fired: false, lastAt: -Infinity, lastDelta: 0, lastMagnitude: 0 }
           const onWheel = event => {
             if (!visibleRef.current || event.defaultPrevented) return
-            // Trackpad pinch-to-zoom arrives as ctrl+wheel; never treat it as a step.
-            if (event.ctrlKey) return
+            // A modified wheel belongs to someone else: trackpad pinch arrives
+            // as ctrl+wheel, and other plugins or the host may bind Alt/Shift/
+            // Cmd+wheel. Only a plain wheel over the rail is ours.
+            if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
             const rail = bound.rail
             if (rail === null) return
             if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
