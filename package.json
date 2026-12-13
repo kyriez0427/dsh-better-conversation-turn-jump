@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Better navigation between conversation turns in DeepSeek Harness — two arrows beside the chat, a mouse wheel, or a two-finger swipe",
+  "description": "Better turn navigation in DeepSeek Harness — jump to the previous or next prompt with two arrows beside the chat, or with a mouse wheel / two-finger swipe",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
