@@ -25,12 +25,14 @@ window.__ModuleLoader__.load({
     const BUTTON_PX = 28
     const STACK_HEIGHT_PX = BUTTON_PX * 2 + 6
     /**
-     * The host rail's 28px column holds a left-aligned 20px tick bar
-     * (`.mark::before { left: 0; width: 20px }`), so the visual centre of the
-     * ladder sits 10px in — not the column's own 14px centre.
+     * The host rail's ticks are left-anchored inside its 28px column:
+     * `.mark::before { left: 0; width: 20px; transform-origin: left center }`.
+     * A resting tick is scaled to 12px (`scaleX(0.6)`) and only the current
+     * turn's tick grows to the full 20px, so the caps follow the resting tick's
+     * centre (6px in) instead of the column centre.
      */
-    const TICK_BOX_PX = 20
-    const TICK_CENTER_PX = TICK_BOX_PX / 2
+    const RESTING_TICK_PX = 12
+    const TICK_CENTER_PX = RESTING_TICK_PX / 2
     /** Minimum left gutter that can hold the 28px column without touching text. */
     const MIN_GUTTER_PX = 44
     /** Without a rail, require room for the host's own rail to have existed. */
