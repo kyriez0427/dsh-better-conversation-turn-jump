@@ -215,8 +215,20 @@ window.__ModuleLoader__.load({
         const railRect = rail.getBoundingClientRect()
         // Flush with the resting tick's left edge, not the wider rail column.
         left = railRect.left - (BUTTON_PX - ICON_PX) / 2
-        upTop = railRect.top - EDGE_GAP_PX - BUTTON_PX
-        downTop = railRect.bottom + EDGE_GAP_PX
+        // Measure the two gaps against the tick rows themselves: the rail
+        // column carries a 1px inset at each end, and anything else asymmetric
+        // there would show up as one arrow sitting closer than the other.
+        let railTop = railRect.top
+        let railBottom = railRect.bottom
+        const inner = rail.firstElementChild
+        const scrollable = inner !== null && inner.scrollHeight > inner.clientHeight + 1
+        const marks = rail.querySelectorAll('button[data-index]')
+        if (!scrollable && marks.length > 0) {
+          railTop = marks[0].getBoundingClientRect().top
+          railBottom = marks[marks.length - 1].getBoundingClientRect().bottom
+        }
+        upTop = railTop - EDGE_GAP_PX - BUTTON_PX
+        downTop = railBottom + EDGE_GAP_PX
       } else {
         // No rail to cap: keep the deliberate one-turn fallback as a centred pair.
         left = scrollerRect.left + 12 - (BUTTON_PX - ICON_PX) / 2
@@ -274,8 +286,9 @@ window.__ModuleLoader__.load({
         width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none',
         'aria-hidden': true, focusable: false,
       }, h('path', {
-        // Span the whole 14px box so the glyph is as wide as a resting tick.
-        d: up ? 'M2 16l10-9 10 9' : 'M2 8l10 9 10-9',
+        // Span the whole 14px box and mirror about the box centre, so the two
+        // caps sit at exactly the same distance from their tick.
+        d: up ? 'M2 16l10-8 10 8' : 'M2 8l10 8 10-8',
         stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round',
       }))
     }
