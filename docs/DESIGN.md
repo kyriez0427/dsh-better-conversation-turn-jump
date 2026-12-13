@@ -1,4 +1,4 @@
-# 回到上次提问 · 可行性评估与实现方案
+# better-jump-to-prompt · 可行性评估与实现方案
 
 > 状态：**设计阶段（尚未写插件代码）**
 > 评估对象：DeepSeek Harness `0.3.0-rc.1`（macOS Desktop，profile `desktop`）
@@ -8,64 +8,62 @@
 
 ## 1. 结论
 
-**可行，工作量不大。** 适合做成一个**纯客户端（Client）插件 bundle**：不需要 Host 端逻辑、不改 DSH 本体、不改 profile 文件，装好即用。
+**可行。** 做成一个**纯客户端（Client）插件 bundle**：不需要 Host 端逻辑、不改 DSH 本体、不改 profile 文件。
 
-功能形态定为**一对上下按钮**：
+定位一句话：**DSH 已经有一条「轮次点阵」（竖着的横条轮子），用来绝对定位到任意一轮；本插件在它正上方加一对上下按钮，负责相对移动——上一条 / 下一条。**
 
-- `↑` 回到「我上一次提问」——第一次按回到本轮提问的开头，再按继续往更早的提问走；
-- `↓` 前进到「下一条提问」，到最后一条时再按就滚回会话底部。
+- `↑` 回到「我上一次提问」：第一次按落回**本轮**提问的开头，再按继续往更早一条走；
+- `↓` 前进到「下一条提问」，到最后一条时再按滚回会话底部；
+- 到边界时按钮置灰，而不是按了没反应；
+- 键盘 `⌘⌥↑` / `⌘⌥↓`，可在「设置 → 快捷键」改键。
 
-但有一个必须先讲清楚的前提：
+两个前提必须写清楚：
 
-> **宿主没有公开「滚动到某条消息」的 API。** 唯一能做到这件事的是 Chat 视图内部的 `scrollToTurn()`，它没有通过 slot props / 服务暴露出来。
-> 所以插件只能靠宿主渲染出来的 **DOM 契约**（`data-*` 属性）来定位行、改 `scrollTop`。
-> 这条路今天能走通（已逐条核对源码），代价是**跨 DSH 版本有失效风险**，需要用「特性探测 + 优雅降级 + `engines.dsh` 锁定」把风险关起来。
+> **1. 宿主没有公开「滚动到某条消息」的 API。** 唯一能做这件事的是 Chat 视图内部的 `scrollToTurn()`，它没有通过 slot props / 服务暴露。插件只能靠渲染出来的 **DOM 契约**（`data-*`）定位行、改 `scrollTop`。
+> **2. 轮子本身不是扩展点。** 它是 Chat 视图直接渲染的组件，没有对应 slot；聊天帧里唯一「在转录区旁边」的槽位 `conversation.chat.aside` 已被宿主占用（见 §5.1）。所以按钮用 `shell.overlay`（全帧浮层）+ 实测轮子位置贴上去。
 
-另一个重要发现：**宿主其实已经有一半功能了**——聊天区右侧有一条逐轮（turn）跳转的点阵导航条。所以本插件不是从零造轮子，而是补上它缺的那口气：**一键、无需瞄准、键盘可达、可连续上下走**。
+代价是**跨 DSH 版本有失效风险**，用「特性探测 + 优雅降级 + `engines.dsh` 锁定」把风险关起来。
 
 ---
 
 ## 2. 需求拆解
 
-用户场景：模型回了长文 → 想从回复开头读 → 得手动往上翻，找到自己那条提问 → 顺便确认「我上一条说了什么」；再想跳回更早或更晚的提问时，仍然只能手动滚。
+用户场景：模型回了长文 → 想从回复开头读 → 得手动往上翻，找到自己那条提问；想再看更早/更晚的提问时，只能在右侧/左侧轮子上找那个小横条，一个一个点。
 
 | # | 需求 | 说明 |
 |---|---|---|
-| R1 | 一键回到本轮提问的顶部 | 不需要瞄准、不需要找；落点能看到自己的话，回复紧跟其后 |
-| R2 | 可连续向上 | 再按一次回到更早一条提问，依此类推 |
-| R3 | 可向下前进 | 回到下一条提问；已经是最后一条时滚到会话底部 |
-| R4 | 边界明确 | 最上面一条时 `↑` 置灰（不再是「按了没反应」） |
-| R5 | 主题/键盘友好 | 跟随亮暗色；`⌘⌥↑ / ⌘⌥↓` 可改键 |
-| R6 | 不打扰 | 没有可导航内容时不出现；失效时静默隐藏，不报错 |
+| R1 | 一键回到本轮提问的顶部 | 不需要瞄准；落点能看到自己的话，回复紧跟其后 |
+| R2 | 再按一次回到更早一条 | 连续按可逐条上溯 |
+| R3 | `↓` 前进到下一条 | 最后一条时滚到会话底部 |
+| R4 | 边界明确 | 最上面一条时 `↑` 置灰 |
+| R5 | 键盘可达 | `⌘⌥↑ / ⌘⌥↓`，可改键 |
+| R6 | 贴在轮子边上、不挡内容 | 不覆盖转录文本；对话不可见时自动收走；失效时静默隐藏 |
 
 ---
 
-## 3. 宿主现有能力调研（先别重复造）
+## 3. 宿主现有能力调研
 
-### 3.1 已有的：右侧 turn 导航条
+### 3.1 轮子（`TurnNavigator`）到底是什么
 
-`ChatView` 在每个会话里渲染了一条 `TurnNavigator`：固定间距的小点，一个点 = 一轮（turn）。
+- 一个点 = 一轮（turn），固定 10px 间距的横条，竖排在聊天列**左侧槽沟**里：`left: 12px`，宽 28px，垂直居中对齐「滚动视口减去吸底输入区」这条带（`--turn-rail-band`），高度上限 420px。
+- 点击某一轮 = 把该轮起点行放到视口顶部往下 **24px**（`scrollToTurn` → `align(row, 24, turn)`）。
+- 该轮历史还没加载时，会先 `loadThrough(seq)` 拉一页再落点。
+- 只有 `items.length >= 2` 才渲染；窄窗口下由容器查询把它藏掉（`@container (width < 48px)`）。
+- 点阵是**虚拟化**的：只挂载可见范围内的 mark，所以「点上一个/下一个 mark」这种取巧做法不可靠。
 
-- 点击 = 跳到该轮起点，对齐方式是把该轮的锚点行放在滚动视口顶部往下 **24px**（`scrollToTurn` → `align(row, 24, turn)`）。
-- 该轮历史还没加载时，会先 `loadThrough(seq)` 把历史拉进来再落点。
-- 但：`items.length < 2` 时整条 rail 直接 `return null`；点很小、数量多时要点得准；只有「点某个点」这一种动作，没有「上一条 / 下一条」的相对移动，也没有键盘入口。
+### 3.2 已有的其他控件
 
-### 3.2 已有的：回到底部按钮
+- 回到底部：右下角 34px 圆形按钮，`bottom: 16px + --dsh-composer-height`，只在不在跟随状态时出现。
 
-不在跟随状态时，聊天右下角会出现一个向下的箭头按钮（`chat.toBottom` / `scroll.returnToBottom`）。
+### 3.3 缺口
 
-### 3.3 结论：缺口在哪
-
-| 能力 | 宿主现状 | 本插件补什么 |
+| 能力 | 宿主现状 | 本插件 |
 |---|---|---|
-| 跳到某一轮开头 | 有（点阵，需瞄准） | — |
-| **一键回到本轮提问** | **无** | ✅ R1 |
-| **相对移动：上一条 / 下一条提问** | **无** | ✅ R2 / R3 |
-| **边界可见（置灰）** | 无 | ✅ R4 |
+| 绝对定位到第 N 轮 | 有（点阵，需瞄准） | — |
+| **相对移动：上一轮 / 下一轮** | **无** | ✅ R2 / R3 |
+| 一键回到「本轮提问」 | 无（要先找到自己那个点） | ✅ R1 |
+| 边界可见（置灰） | 无 | ✅ R4 |
 | 键盘直达 | 无 | ✅ R5 |
-| 没有可导航内容时自动收起 | 无 | ✅ R6 |
-
-> 注意：**不要**去替换 `conversation.view` 或 `conversation.chat.flow` 槽位。那两个是单占位（single），换掉就等于自己重写整个聊天流，会丢掉折叠、动画、分页、历史锚定等全部宿主能力。正确做法是**在旁边加一个入口**。
 
 ---
 
@@ -73,92 +71,85 @@
 
 | 路线 | 可行性 | 结论 |
 |---|---|---|
-| A. 用公开 API 跳转 | `ChatViewInjected` 只给了 `loadOlder / consumeOlder / loadThrough / chatScroll.save·read`，**没有滚动 API** | ❌ 不可行 |
-| B. 替换 Chat 视图/流渲染 | 技术上能做，但要求重写宿主全部行为 | ❌ 不划算 |
-| C. 客户端插件 + DOM 适配层 | 宿主渲染了稳定的 `data-*` 标记；`scrollTop` 由浏览器直接改 | ✅ **采用** |
-| D. 推上游加一个公开 API | 最干净，但要等 DSH 发版 | 🔜 后续（见 §11） |
+| A. 公开 API 跳转 | `ChatViewInjected` 只有 `loadOlder / consumeOlder / loadThrough / chatScroll.save·read`，**没有滚动 API** | ❌ |
+| B. 替换 Chat 视图 / 流渲染 | 单占位，换掉等于重写整条聊天流（折叠、动画、分页、锚定全丢） | ❌ |
+| C. 客户端插件 + DOM 适配层 | 宿主渲染了 `data-*` 标记，`scrollTop` 可直接改 | ✅ 采用 |
+| D. 上游加扩展点 | 最干净，但要等发版 | 🔜 §11 |
 
-选 C：**所有 DOM 依赖集中在一个 `chat-dom.ts` 适配层里**，上层业务代码只认 `promptRows()` / `jumpTo(row)` 这类语义化函数。将来宿主改标记或上游给 API，只改这一层。
+DOM 依赖全部集中在 `rail-dom.ts` 一个适配层里，上层只认 `railAnchor()` / `promptRows()` / `jumpTo(row)`。
 
 ---
 
 ## 5. 方案设计
 
-### 5.1 形态
+### 5.1 放在哪
 
-**入口 1（v1 必做）：Composer 下方的上下按钮**
+**结论：注册到 `shell.overlay`，用固定定位贴在轮子正上方。**
 
-槽位：`conversation.composer.dock`（"Composer 卡片下方的常驻条目"，`list` 槽，session 作用域，宿主自己在这里放了 `activity` / `usage` 两个条目）。
-选它的理由：宿主已在同位置放了同风格的药丸；滚动时 composer 是吸底的，按钮因此永远在手边；`replaceRisk: none`，不抢任何宿主 UI。
+先排除掉三个看起来更自然的选择：
 
-一个紧凑的两段式控件：
+| 候选 | 为什么不行 |
+|---|---|
+| 注入轮子内部 | 轮子不是 slot，是 Chat 视图直接渲染的私有组件，没有任何插入点 |
+| `conversation.chat.aside`（「转录区旁边的占位」） | **已被占用**：运行时探测显示该槽位已有宿主 occupant（`single` 槽，注册即替换），且 `replaceRisk: shadows-shipped-ui`——注册进去会把宿主自己的面板顶掉 |
+| `conversation.composer.dock`（输入框下方） | 能用、也稳，但不在轮子边上，不符合「贴着轮子」的要求 |
+
+`shell.overlay` 的实测契约：全帧浮层、在每一列之上、滚动容器之外、**层本身点击穿透**（条目自己开 `pointer-events: auto`），并且是**增量**槽位（新 id 并列添加，不替换任何宿主条目）。这正好适合一个「浮在聊天列左沟里的小控件」。
+
+放置规则：
 
 ```
-┌────┬────┐
-│ ↑  │ ↓  │        ↑ = 上一条提问（⌘⌥↑）   ↓ = 下一条提问（⌘⌥↓）
-└────┴────┘
+abort if 对话可见区不存在（不是会话面板 / 面板被别的页面盖住）
+rail  = 聊天帧内、含 button[data-index] 的那个 nav      // 轮子
+abort if rail 不存在（<2 轮、窄窗口被容器查询藏掉）→ 控件隐藏
+
+控件尺寸 28px 宽 × (28+6+28) 高，左边与 rail 对齐
+if rail.top - 控件高 - 8 >= 帧顶 : 放 rail 上方
+else if rail.bottom + 8 + 控件高 <= 帧底 : 放 rail 下方
+else : 隐藏（窗口太矮，宁可没有也不重叠）
 ```
 
-- 两个原生 `<button type="button">`，`aria-label` 说清楚是「上一条提问」而不是「向上滚动」。
-- 到达边界时 `disabled` + 视觉置灰（宿主 token 里的 disabled 前景色），**不是隐藏**——隐藏会让人以为功能坏了。
-- 可选中间计数 `n/m`（见 5.5 的 `counter` 配置），用来告诉用户「现在在哪、还有几条」。
-
-**入口 2（v1.1）：快捷键**
-
-用 `ctx.shortcuts.register({...})` 注册两条**可由用户在「设置 → 快捷键」里改键**的命令：
-
-- `jump-to-last-prompt.prev` → 默认 `⌘⌥↑`（Windows/Linux `Ctrl+Alt+Up`）
-- `jump-to-last-prompt.next` → 默认 `⌘⌥↓`
-
-宿主自己的会话插件就是这么接的（`ui-conversation/src/client/apply.ts` 里 `ctx.inject(['shortcuts'], …)`）。默认键只是建议值，注册时如果和已有命令冲突，服务会拒绝——届时换一组。
-
-**入口 3（不做）：** 在每条用户消息的 `conversation.chat.user-actions` 里加「定位到此」。有了上下按钮就不需要了。
+为什么用**实测 rail 位置**而不是算：轮子高度随轮数变化（10px/轮，上限 420px），位置是按「带高的一半 - 自身高的一半」算的；只有实测才跟得上轮数变化、输入框增高、侧栏折叠。
 
 ### 5.2 序列从哪来
 
-**导航序列（「第几条提问」）与几何位置统一来自 DOM 行**，不混用快照：
+导航序列（第几条提问）**与几何位置同源，都来自 DOM 行**：
 
 ```
-rows = 当前 scrollport 内，[data-chat-flow-kind="user"] 的顶层行（排除 group 内嵌、[hidden]）
+rows = 当前对话的 scrollport 内，[data-chat-flow-kind="user"] 的顶层行（排除 group 内嵌、[hidden]）
 ```
 
-理由：
+理由：顺序和几何必须同源，否则「快照 12 条、DOM 挂 5 条」会让相邻关系错位；挂载窗口本身就是天然边界；也不需要订阅 Chat 快照（免去流式输出时每个 token 触发重算）。
 
-1. 顺序和几何必须同源，否则会出现「快照里有 12 条、DOM 只挂了 5 条 → 算出的相邻关系错位」。
-2. 挂载窗口本身就是天然边界：没加载的历史本来也跳不过去。
-3. 不用订阅 Chat 快照，避免流式输出时每来一个 token 就触发一次组件重算。
-
-代价（写进文档，不隐藏）：计数 `m` 是**当前已挂载**的提问数，不是全会话总轮数。所以 `counter` 默认 `auto`——只有历史已全量加载（DOM 里没有 `[data-chat-history]` 那条「加载更早」）时才显示 `n/m`。
+代价（写进文档，不隐藏）：`m` 是**当前已挂载**的提问数，不是全会话总轮数。
 
 ### 5.3 游标语义与点击规则
 
-游标（cursor）记录「用户现在站在哪条提问上」，**以 node key 记录而不是下标**（新消息追加、历史分页都会让下标漂移）。
+游标记录「用户现在站在哪条提问上」，**以 node key 记录而不是下标**（新消息追加、历史分页都会让下标漂移）。
 
-游标有两种状态：`null`（跟随阅读位置）和某条提问的 key（粘滞）。
-
-阅读位置 = 滚动视口顶线（`scroller.scrollTop + 24`，与落点偏移一致）。
+阅读位置 = 视口顶线（`scrollTop + 24`，与落点偏移一致）。
 `base` = 顶线**上方或压线**的最后一条提问 = 「你正在读的这一轮是谁问的」。
 
 | 场景 | 游标 | 点 `↑` | 点 `↓` |
 |---|---|---|---|
 | 正在读本轮长回复（顶线在提问 i 下方很远处） | `null` | 跳到提问 **i**（本轮提问） | 跳到提问 i+1；没有就滚到底部 |
-| 已经停在提问 i 顶部 | `i` | 跳到 i-1；没有就置灰 | 跳到 i+1；没有就滚到底部 |
-| 手动滚动 / 滚轮 / 触摸 / 键盘翻页 | 重置为 `null` | 回到「以阅读位置为准」 | 同左 |
-| 顶线在所有提问之上（窗口最顶端） | `null` | 置灰（上面没有） | 跳到第一条提问 |
+| 已停在提问 i 顶部 | `i` | 跳到 i-1；没有就置灰 | 跳到 i+1；没有就滚到底部 |
+| 手动滚动 / 滚轮 / 触摸 / 键盘翻页 | 重置 `null` | 按阅读位置重算 | 同左 |
+| 顶线在所有提问之上 | `null` | 置灰（上面没有） | 跳到第一条提问 |
 
-关键点：**第一次按 `↑` 一定先回到「你正在读的这一轮的那条提问」**，而不是跳过它去上一条——这正好对上最初那个痛点；从第二次开始才是「继续往上翻」。`↓` 则是对称的「往前走一条」。
+关键：**第一次按 `↑` 一定先回到「你正在读的这一轮的那条提问」**，第二下才继续往更早翻——否则本来要找的那条会被跳过。`↓` 是对称的「往前走一条」。
 
-游标失效保护：每次点击都用 key 重新在 `rows` 里查一次；key 不在（被分页裁掉、会话切换）→ 当作 `null` 处理。
+失效保护：每次点击都按 key 在 `rows` 里重新查；查不到（被分页裁掉、切换会话）按 `null` 处理。
 
 ### 5.4 落点算法
 
 ```
 row      = 目标用户行
-scroller = 自身 DOM 的 closest('[data-conversation-session]') 内
-           querySelector('[data-conversation-region="chat"] [data-conversation-scroll]')
+scroller = 对话根 [data-conversation-session] 内
+           [data-conversation-region="chat"] [data-conversation-scroll]
 
 top = row.getBoundingClientRect().top - scroller.getBoundingClientRect().top
-      + scroller.scrollTop - 24          // 与宿主 scrollToTurn 的 24px 对齐保持一致
+      + scroller.scrollTop - 24          // 与宿主 scrollToTurn 的 24px 对齐一致
 scroller.scrollTo({ top, behavior: reduced-motion ? 'instant' : 'smooth' })
 ```
 
@@ -166,53 +157,54 @@ scroller.scrollTo({ top, behavior: reduced-motion ? 'instant' : 'smooth' })
 
 细节：
 
-- **用 `scrollTop`，不用 `scrollIntoView`**：后者会连带滚动外层容器，行为不可控。
-- **在 `requestAnimationFrame` 里执行**：避开宿主折叠/展开动画期间（`data-chat-motion`）测到的中间位置。
-- **程序化滚动与游标**：只有「用户自己」的滚动才重置游标——监听 `wheel` / `touchstart` / 方向键等手势，而不是所有 `scroll` 事件（否则自己的平滑滚动会把游标清掉）。
-- **不阻止宿主逻辑**：程序化滚动会触发 `scroll` 事件，按宿主 `use-chat-viewport.ts` 的 `readScroll()` / `movedByReader` 逻辑，应被判定为「读者移动」并暂停 follow-tail —— 这正是想要的效果（读的时候不要被流式输出拽走）。**M1 必须实测确认**，若未暂停则需在滚动后主动补一次位置校正。
+- 用 `scrollTop`，不用 `scrollIntoView`（后者会连带滚外层容器）。
+- 在 `requestAnimationFrame` 里执行，避开折叠/展开动画（`data-chat-motion`）测到的中间值。
+- 只有「用户自己」的滚动才重置游标：监听 `wheel` / `touchstart` / 方向键，而不是所有 `scroll` 事件（否则自己的平滑滚动会把游标清掉）。
+- 程序化滚动是否会暂停宿主 follow-tail：按 `use-chat-viewport.ts` 的 `readScroll()` / `movedByReader` 逻辑**应当**会，但 **M1 必须实测**；若没有，则滚动后主动补一次位置。
+- 位置同步：浮层与对话是两棵独立的 DOM，靠 `ResizeObserver`（帧、rail、composer 区）+ 低频定时校正（约 4 次/秒，仅在值变化时写样式）。轮子是吸住不随滚动移动的，所以滚动本身不触发重算。
 
-### 5.5 显示条件（R6）
+### 5.5 可见性（R6）
 
-| 条件 | 显示 |
+| 条件 | 表现 |
 |---|---|
-| 当前会话没有任何用户提问（新会话） | 隐藏 |
-| 只有 1 条提问，且本轮回复没超出视口（没什么可跳的） | 隐藏（`visibility: 'auto'`） |
-| ≥2 条提问，或单条提问但内容已超出视口 | **显示** |
-| 跨版本 DOM 契约不成立 | 隐藏（只打一条告警） |
+| 对话不可见（在插件页 / 设置页 / 无会话） | 隐藏 |
+| 轮子不存在（<2 轮，或窄窗口被容器查询隐藏） | 隐藏 |
+| 当前挂载的用户行 < 2 | 隐藏 |
+| 轮子上下都塞不下这个控件 | 隐藏 |
+| 跨版本 DOM 契约不成立 | 隐藏 + 控制台一条告警 |
 
 可配置：
 
 ```yaml
 config:
-  visibility: auto      # auto | always | never
-  counter: auto         # auto | always | never   （auto = 历史全量加载时才显示 n/m）
-  offsetPx: 24          # 落点顶部留白，和宿主 scrollToTurn 对齐
-  smooth: true          # 关闭后一律瞬时跳转（也会被 reduced-motion 覆盖）
+  offsetPx: 24        # 落点顶部留白，与宿主 scrollToTurn 对齐
+  gapPx: 8            # 控件与轮子的间距
+  smooth: true        # 关闭后一律瞬时跳转（reduced-motion 仍会覆盖）
+  visibility: auto    # auto | always | never
 ```
 
 ### 5.6 视觉与可访问性
 
-- 颜色/圆角/字号全部走宿主主题 token（`--dsw-alias-*`），亮暗自动跟随，不写死颜色。
-- 高度与 `activity` / `usage` 两个药丸一致；不做浮层、不 portal、不写宿主 DOM。
-- `prefers-reduced-motion: reduce` → 瞬时跳转（与宿主 `preferredScrollBehavior()` 的判断一致）。
+- 尺寸/左边缘与轮子对齐（28px 宽、left 12px），视觉上像是轮子的延伸。
+- 颜色/圆角/描边/阴影全走 `--dsw-alias-*` 与 `--dsw-elevation-*`（和回到底部按钮同一套），亮暗自动跟随。
+- 两个原生 `<button type="button">`，`aria-label` 说清是「上一条提问」而非「向上滚动」；`disabled` 用原生属性（读屏可识别），不只靠变灰。
+- `title` 里带快捷键；`prefers-reduced-motion: reduce` → 瞬时跳转。
 - 文案走 `ctx.locale`，v1 至少 `en` + `zh`。
-- 焦点可见；`disabled` 状态用原生属性（可被读屏识别），不是仅靠样式变灰。
-- 按钮的 `title` 里带上快捷键，和宿主工具栏的提示习惯一致。
+- 浮层层本身点击穿透，只有按钮区域接收指针。
 
 ### 5.7 空操作安全
 
-- 找不到行 / 找不到 scrollport / 属性缺失 → **不报错、不抛异常**，只在 console 里记一次 `[jump-to-last-prompt] unsupported DOM contract`，控件保持隐藏。
-- 这是「跨版本失效」的兜底：功能消失，但页面不会坏。
+找不到对话、找不到轮子、找不到行、属性缺失 → 不抛错，只记一次 `[better-jump-to-prompt] unsupported DOM contract`，控件保持隐藏。功能消失，页面不会坏。
 
 ---
 
 ## 6. 包结构
 
 ```
-dsh-jump-to-last-prompt/
+better-jump-to-prompt/
 ├── package.json          # name/exports/files + dsh.bundle.patch + dsh.client + engines.dsh
-├── cordis.patch.yml      # - insert: [{ id: jump-to-last-prompt, name: <pkg>, config: {} }]
-├── index.js              # Host 半边：export function apply() {}（本插件无 Host 逻辑，仅占位）
+├── cordis.patch.yml      # - insert: [{ id: better-jump-to-prompt, name: <pkg>, config: {} }]
+├── index.js              # Host 半边：export function apply() {}（无 Host 逻辑，仅占位）
 ├── client.js             # 浏览器半边：window.__ModuleLoader__.load({ id, factory(require) })
 ├── locale/{en,zh}.json   # meta.title / meta.description / 按钮文案
 ├── icon.svg              # 原创图标，< 256 KiB
@@ -225,7 +217,7 @@ dsh-jump-to-last-prompt/
 
 ```json
 {
-  "name": "dsh-jump-to-last-prompt",
+  "name": "better-jump-to-prompt",
   "version": "0.1.0",
   "type": "module",
   "exports": { ".": "./index.js", "./client": "./client.js",
@@ -234,13 +226,14 @@ dsh-jump-to-last-prompt/
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": { "platform": "web", "immediately": true,
                 "inject": ["@deepseek-ai/dsh-client-ui-chat",
-                           "@deepseek-ai/dsh-client-ui-conversation"] }
+                           "@deepseek-ai/dsh-client-ui-conversation",
+                           "@deepseek-ai/dsh-client-ui-layout"] }
   },
   "engines": { "dsh": "^0.3.0-rc.1" }
 }
 ```
 
-> `engines.dsh` 用运行版本作为下界，并把预发布后缀原样复制（`^0.3.0-rc.1`；写 `^0.3.0` 反而装不上）。
+> `engines.dsh` 用运行版本作下界，预发布后缀要原样复制（`^0.3.0-rc.1`；写 `^0.3.0` 反而装不上）。
 
 ---
 
@@ -248,17 +241,17 @@ dsh-jump-to-last-prompt/
 
 | 选择器 / 属性 | 用途 | 出处（`packages/client/…`） |
 |---|---|---|
-| `[data-conversation-scroll]` | **真正的滚动容器**（composer 吸底的那层） | `ui-conversation/src/client/skeleton/ConversationContent.tsx:228` |
-| `[data-conversation-session]` | 会话根，用来隔离多标签/多会话 | 同上 `:221` |
-| `[data-conversation-region="chat"]` | 会话内聊天区的范围 | 同上 `:222` |
-| `[data-chat-flow-kind]` | 行类型（`user` / `assistant-step` / …），**导航序列的来源** | `ui-chat/src/client/chat/ChatNodeSeat.tsx:166-174` |
-| `[data-chat-node-key]` | 行 → Chat 节点 key，游标与精确定位用 | 同上 |
-| `[data-chat-turn]` | 行 → 轮次号，可用于调试/兜底 | 同上 |
-| `[data-chat-history]` | 是否存在「加载更早」这一段，用来判断历史是否全量 | `ui-chat/src/client/chat/ChatView.tsx:270` |
-| 24px 顶部对齐 | 与宿主 `scrollToTurn()` 对齐方式一致 | `ui-chat/src/client/chat/use-chat-viewport.ts:767-772` |
-| `[data-chat-following-tail]` | 宿主是否在跟随尾部（可选校正） | `ui-chat/src/client/chat/ChatView.tsx:257` |
+| `nav` 内的 `button[data-index]` | **轮子**：定位锚点，也是「轮子是否存在」的探测点 | `ui-chat/src/client/chat/TurnNavigator.tsx:62-70` |
+| `[data-conversation-scroll]` | 真正的滚动容器（输入框吸底那层） | `ui-conversation/src/client/skeleton/ConversationContent.tsx:228` |
+| `[data-conversation-session]` / `[data-conversation-region="chat"]` | 会话根 / 聊天区范围，隔离多标签 | 同上 `:221`、`:222` |
+| `[data-chat-flow-kind]` | 行类型（`user` / …），**导航序列来源** | `ui-chat/src/client/chat/ChatNodeSeat.tsx:166-174` |
+| `[data-chat-node-key]` | 行 → 节点 key，游标与精确定位 | 同上 |
+| `[data-chat-turn]` | 行 → 轮次号，调试/兜底 | 同上 |
+| `[data-chat-history]` | 是否有「加载更早」段（历史是否全量） | `ui-chat/src/client/chat/ChatView.tsx:270` |
+| 24px 顶部对齐 | 与宿主 `scrollToTurn()` 一致 | `ui-chat/src/client/chat/use-chat-viewport.ts:767-772` |
+| 轮子几何 | `left: 12px`、宽 28px、垂直居中于 `--turn-rail-band` | `ui-chat/src/client/chat/TurnNavigator.module.css:24-50` |
 
-另外两处只读参考、插件不依赖：`TurnNavigator`（`ui-chat/src/client/chat/TurnNavigator.tsx`）、回到底部按钮（`ChatView.tsx:317-328`）。
+只读参考、插件不依赖：回到底部按钮（`ChatView.tsx:317-328`）、`shell.overlay` 的宿主条目（`file-drag.feedback`、`context-menu` 等 22 个）。
 
 ---
 
@@ -266,16 +259,16 @@ dsh-jump-to-last-prompt/
 
 | 风险 | 影响 | 对策 |
 |---|---|---|
-| **DOM 契约属于内部实现**，DSH 升级可能改 `data-*` | 功能失效 | 单点适配层 + 启动时特性探测 + 失败即隐藏 + `engines.dsh` 限版 + README 写明兼容版本 |
-| **行序列随挂载窗口变化**（追加新消息 / 历史分页） | 游标错位，`↑` 跳到意外位置 | 游标按 node key 记录，每次点击重新校验；边界按当前挂载行计算并在文档说明 |
-| **计数 `n/m` 与现实不符**（历史不全量） | 用户困惑「怎么只有 5 条」 | `counter: auto` 默认只在历史全量时显示；tooltip 说明 |
-| 宿主改变「24px 对齐 / turn 锚点」语义 | 落点偏移 | 对齐量放 `Config`（`offsetPx`），默认 24 |
-| 程序化滚动与宿主 follow-tail / 历史锚定打架 | 跳过去又被拽回，或触发意外分页 | 只改 `scrollTop`（宿主识别为读者操作）；rAF 后执行；不改宿主 DOM、不加 class |
-| 折叠/展开动画中测量 | 落点偏 | 等一帧再测量；必要时最多重试 2 帧 |
-| 更早的提问不在已加载窗口 | `↑` 到顶后无处可去 | 置灰；如果存在 `[data-chat-history]`，后续版本可选「先加载更早一页再跳」（v2） |
-| `ctx.shortcuts` 在**动态客户端插件**里是否可注入 | 快捷键做不了 | M3 先做 30 分钟 spike；不可用就只保留按钮，主功能不受影响 |
-| 多会话标签 / 分屏 | 滚错容器 | 一律从自身 DOM `closest('[data-conversation-session]')` 往上找，绝不 `document.querySelector` |
-| 流式输出中点击 | 内容持续增高 | 落点保留 24px 余量；跳转后宿主自动暂停跟随 |
+| **DOM 契约属于内部实现**，升级可能改 `data-*` | 功能失效 | 单点适配层 + 启动时特性探测 + 失败即隐藏 + `engines.dsh` 限版 |
+| **轮子被隐藏**（<2 轮 / 窄窗口容器查询） | 按钮跟着消失 | 这是有意的：没有轮子就没有锚点；键盘命令仍然可用 |
+| **浮层与对话两棵 DOM**，位置需同步 | 按钮错位/漂移 | 实测 rail rect + `ResizeObserver` + 约 4 次/秒的低频校正（值变才写样式）；滚动不触发重算（轮子吸住） |
+| 侧栏折叠 / 会话面板开合改变帧位置 | 按钮横向错位 | 观察帧与 rail 的 rect，而不是缓存常量 |
+| 多个对话实例同时挂载（分屏/子代理视图） | 按钮贴错聊天列 | 只认「可见且尺寸非零」的那个 `[data-conversation-region="chat"]` |
+| **行序列随挂载窗口变化**（追加、历史分页） | 游标错位 | 游标按 node key 记，每次点击重新校验 |
+| 更早提问不在已加载窗口 | `↑` 到顶无处可去 | 置灰；后续可选「先加载更早一页再跳」（v2） |
+| 宿主改 24px 对齐语义 | 落点偏移 | `offsetPx` 放 `Config` |
+| 程序化滚动与 follow-tail 打架 | 跳过去又被拽回 | M1 实测；必要时滚动后补一次位置 |
+| `ctx.shortcuts` 在动态客户端插件里是否可注入 | 快捷键做不了 | M3 先做 30 分钟 spike；不可用就只留按钮 |
 
 ---
 
@@ -283,50 +276,46 @@ dsh-jump-to-last-prompt/
 
 | 阶段 | 内容 | 验收 |
 |---|---|---|
-| **M0 脚手架** | bundle 四件套（manifest / patch / 空 `index.js` / `client.js`）、locale、图标、DETAIL | `plugin_manager install_bundle` 返回 `applied`；Plugins 列表出现带图标和说明的条目；slot 里能渲染一个静态两按钮控件 |
-| **M1 单步跳转** | DOM 适配层 + 「回到本轮提问」单个动作 | 在一条超长回复中点击，提问行落在我眼前，回复从下方开始 |
-| **M2 双向导航** | 序列、游标、边界置灰、`↓` 到底部、显示条件、主题/文案 | 连按 `↑` 逐条上溯并在第一条置灰；连按 `↓` 逐条前进并在最后一条滚到底部；中途手动滚动后行为正确 |
-| **M3 快捷键** | `ctx.shortcuts` 两条可改键命令（先 spike） | 设置 → 快捷键里能看到、能改键；按下即跳 |
-| **M4 固化** | 降级路径、兼容性自检、`Config`、README/DETAIL | 人为删掉 `data-chat-flow-kind` 时控件自隐藏且控制台只有一条告警 |
+| **M0 脚手架** | bundle 四件套、locale、图标、DETAIL；浮层里渲染一个静态占位控件 | `install_bundle` 返回 `applied`；Plugins 里有图标和说明 |
+| **M1 贴上去 + 单步** | rail 测量与定位于轮子上方；「回到本轮提问」 | 长回复里点一下，提问行落在眼前，回复从下面开始；按钮就贴在轮子上方，不压内容 |
+| **M2 双向导航** | 序列、游标、边界置灰、`↓` 到底、可见性、主题/文案 | 连按 `↑` 逐条上溯并在第一条置灰；连按 `↓` 逐条前进并在最后一条滚到底 |
+| **M3 快捷键** | `ctx.shortcuts` 两条可改键命令（先 spike） | 设置 → 快捷键里能看到、能改键 |
+| **M4 固化** | 降级、兼容自检、`Config`、README/DETAIL | 删掉 `data-chat-flow-kind` 时控件自隐藏且只有一条告警 |
 
 ---
 
-## 10. 验证清单（M1 起每轮都跑）
+## 10. 验证清单
 
-1. 新建会话、只有 1 轮时（宿主 turn rail 此时不存在，插件应正常或按规则隐藏）。
-2. 超长回复（> 3 屏）滚到中段 → `↑` 一次回到本轮提问 → 再按逐条上溯。
-3. 连按 `↓` 逐条前进；到最后一条再按，平滑滚到会话底部。
-4. 第一条提问处 `↑` 置灰；最后一条处 `↓` 滚到底（不是置灰）。
-5. 中途手动滚轮/拖动后再按 `↑`，回到「当前轮提问」而不是错位一两条。
-6. 回复仍在流式输出时点击 → 不被拽回底部。
-7. 新消息追加后立刻按 `↑`，游标不跳到旧位置。
-8. 切换会话 / 切标签 / 归档再打开 → 不滚错容器。
-9. 亮色 / 暗色主题、`prefers-reduced-motion`、窄窗口。
-10. 断开后端连接（离线态）→ 点击不报错。
-11. 卸载插件后聊天区无残留 DOM/监听（`ctx.effect` 清理）。
+1. 只有 1 轮（宿主轮子不渲染）→ 控件不出现，页面正常。
+2. 超长回复滚到中段 → 点 `↑` 回到本轮提问 → 再按逐条上溯 → 第一条置灰。
+3. 连按 `↓` 逐条前进；最后一条再按平滑滚到底。
+4. 中途手动滚轮后再按 `↑`，回到「当前轮提问」而不是错位一两条。
+5. 新消息追加后立刻按 `↑`，游标不跳到旧位置。
+6. 输入框变高 / 窗口缩放 / 侧栏折叠 → 按钮仍贴在轮子上方。
+7. 打开会话面板、切到插件页 → 按钮收走；切回对话恢复。
+8. 窄窗口（轮子被容器查询隐藏）→ 按钮一起隐藏。
+9. 亮/暗主题、`prefers-reduced-motion`、离线态点击不报错。
+10. 卸载插件后无残留 DOM/监听（`ctx.effect` 清理）。
 
 ---
 
 ## 11. 更干净的上游方案（建议后续做）
 
-在 `ChatViewInjected` 里补一个只读能力，例如：
+1. 给 `ChatViewInjected` 补 `chatScroll.jumpToTurn(turn | 'latest' | 'next' | 'prev')`：插件不再依赖 `data-*`，还能拿到全会话总轮数。
+2. 或者给轮子开一个扩展 slot（例如 `conversation.chat.rail`），让「上一轮/下一轮」这类伴生控件有正式座位，不必用浮层贴位置。
 
-```
-chatScroll: { save, read, jumpToTurn(turn | 'latest' | 'next' | 'prev') }
-```
-
-插件就能 100% 走公开 API，不再依赖 `data-*`，计数也能拿到全会话总轮数。这需要改 DSH 本体并发版，属于「顺手给上游提个 PR」的事，不作为本插件 v1 的前置条件。
+两个都需要改 DSH 本体并发版，不作为 v1 前置条件。
 
 ---
 
 ## 12. 参考（本机 0.3.0-rc.1 安装版）
 
-- `packages/client/ui-chat/src/client/chat/ChatView.tsx`（视图结构、turn rail、回到底部、历史段标记）
-- `packages/client/ui-chat/src/client/chat/TurnNavigator.tsx`（turn 点阵）
-- `packages/client/ui-chat/src/client/chat/use-chat-viewport.ts`（`scrollToTurn`、`align(…, 24)`、锚点行）
+- `packages/client/ui-chat/src/client/chat/ChatView.tsx`（视图结构、轮子、回到底部、历史段）
+- `packages/client/ui-chat/src/client/chat/TurnNavigator.tsx` / `.module.css`（轮子的 DOM、几何、虚拟化）
+- `packages/client/ui-chat/src/client/chat/use-chat-viewport.ts`（`scrollToTurn`、`align(…, 24)`）
 - `packages/client/ui-chat/src/client/chat/ChatNodeSeat.tsx`（行上的 `data-chat-*`）
-- `packages/client/ui-chat/src/client/contract/slots.ts`（`ChatViewInjected` 能力清单、各槽位契约）
+- `packages/client/ui-chat/src/client/contract/slots.ts`（`ChatViewInjected`、`conversation.chat.aside` 契约）
 - `packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx`（`[data-conversation-scroll]`）
-- `packages/client/ui-conversation/src/client/apply.ts`（`ctx.inject(['shortcuts'], …)` 的宿主用法）
+- `packages/client/ui-conversation/src/client/apply.ts`（`ctx.inject(['shortcuts'], …)`）
 - `packages/client/shortcuts/src/client/types.ts`（`ShortcutCommand` / `Shortcuts`）
-- 运行时探测：`cordis_inspect` → `Slots.listSubTree('conversation.composer.dock')` 的 standardProps、`Runtime.getVersion` = `0.3.0-rc.1`
+- 运行时探测：`cordis_inspect` → `Slots.listSubTree`（`shell.overlay` 占用情况、`conversation.chat.aside` 已有 occupant、composer.dock 的 standardProps）、`Runtime.getVersion` = `0.3.0-rc.1`
