@@ -1,5 +1,5 @@
 {
-  "name": "better-jump-to-prompt",
+  "name": "dsh-jump-to-prompt",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -35,6 +35,7 @@
   },
   "keywords": [
     "dsh",
+    "dsh-plugin",
     "deepseek-harness",
     "plugin",
     "prompt-navigation",
@@ -42,6 +43,6 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kyriez0427/better-jump-to-prompt.git"
+    "url": "git+https://github.com/kyriez0427/dsh-jump-to-prompt.git"
   }
 }
