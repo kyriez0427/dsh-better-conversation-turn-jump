@@ -1,6 +1,6 @@
 # Better jump to prompt
 
-Adds prompt navigation to the conversation: an arrow at each end of the turn rail steps to the previous or next prompt, and the wheel over the rail does the same.
+Adds prompt navigation to the conversation: an arrow at each end of the turn rail steps to the previous or next prompt, and with the pointer over the rail the wheel does the same — making it easier to move around the conversation.
 
 ## Background
 
