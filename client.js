@@ -24,6 +24,13 @@ window.__ModuleLoader__.load({
     const STACK_GAP_PX = 6
     const BUTTON_PX = 28
     const STACK_HEIGHT_PX = BUTTON_PX * 2 + 6
+    /**
+     * The host rail's 28px column holds a left-aligned 20px tick bar
+     * (`.mark::before { left: 0; width: 20px }`), so the visual centre of the
+     * ladder sits 10px in — not the column's own 14px centre.
+     */
+    const TICK_BOX_PX = 20
+    const TICK_CENTER_PX = TICK_BOX_PX / 2
     /** Minimum left gutter that can hold the 28px column without touching text. */
     const MIN_GUTTER_PX = 44
     /** Without a rail, require room for the host's own rail to have existed. */
@@ -67,11 +74,9 @@ window.__ModuleLoader__.load({
       },
     }
 
-    // The host rail right-aligns 20px ticks inside a 28px column, so the glyph
-    // is inset by the same 8px to sit on the ticks instead of the column centre.
     const STYLE = `
 .bjp-layer{position:fixed;inset:0;z-index:60;pointer-events:none}
-.bjp-btn{position:absolute;pointer-events:auto;box-sizing:border-box;width:${BUTTON_PX}px;height:${BUTTON_PX}px;display:flex;align-items:center;justify-content:center;padding:0 0 0 8px;margin:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.bjp-btn{position:absolute;pointer-events:auto;box-sizing:border-box;width:${BUTTON_PX}px;height:${BUTTON_PX}px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bjp-btn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .bjp-btn:active:not(:disabled){background:var(--dsw-alias-bg-layer-1)}
 .bjp-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
@@ -207,12 +212,13 @@ window.__ModuleLoader__.load({
       let downTop
       if (rail !== null) {
         const railRect = rail.getBoundingClientRect()
-        left = railRect.left
+        // Centre the glyphs on the tick bars, not on the wider rail column.
+        left = railRect.left + TICK_CENTER_PX - BUTTON_PX / 2
         upTop = railRect.top - EDGE_GAP_PX - BUTTON_PX
         downTop = railRect.bottom + EDGE_GAP_PX
       } else {
         // No rail to cap: keep the deliberate one-turn fallback as a centred pair.
-        left = scrollerRect.left + 12
+        left = scrollerRect.left + 12 + TICK_CENTER_PX - BUTTON_PX / 2
         upTop = bandTop + (bandBottom - bandTop - STACK_HEIGHT_PX) / 2
         downTop = upTop + BUTTON_PX + STACK_GAP_PX
       }
