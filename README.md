@@ -12,7 +12,7 @@ Adds a pair of arrows to DeepSeek Harness for navigating between prompts: step t
 
 DSH places a turn rail beside the conversation, with one tick per turn; clicking a tick jumps to that turn.
 
-That suits precise navigation to a specific turn, but costs more effort when:
+That suits precise navigation to a specific turn, but click-only interaction is not elegant, and it costs more effort when:
 
 - the ticks are small and require careful aiming;
 - clicking is the only input — there is no previous/next movement;

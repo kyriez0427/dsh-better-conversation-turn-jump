@@ -4,7 +4,7 @@ Adds a pair of arrows to the conversation for navigating between prompts, and ac
 
 ## Background
 
-DSH's turn rail is click-only: each tick corresponds to one turn, and jumping to a turn requires aiming at its tick. There is no relative movement to the previous or next prompt.
+DSH's turn rail is click-only: each tick corresponds to one turn, and jumping to a turn requires aiming at its tick. There is no relative movement to the previous or next prompt, so click-only interaction is not elegant.
 
 ## Features
 
