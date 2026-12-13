@@ -2,7 +2,7 @@
 
 In DeepSeek Harness, the model often produces long replies; and when it has been working for a long time, you may have forgotten what you asked earlier. A better way to read such a reply is to return to where the previous exchange began and read the answer from its first line, with your own message in view. Today that means clicking the matching tick on the turn rail beside the conversation: the ticks are narrow, so the mouse has to be aimed carefully, and clicking is the only option — there is no "previous / next" movement, so it is not easy to use, and not elegant.
 
-This plugin adds an arrow at each end of the turn rail: one click steps to the previous or next exchange. With the mouse over the turn rail, the mouse wheel or a two-finger swipe on a trackpad does the same, making it easier to move around a multi-turn conversation.
+This plugin adds a simple, clear arrow at each end of the turn rail: one click steps turn by turn to the previous or next exchange. With the mouse over the turn rail, the mouse wheel or a two-finger swipe on a trackpad does the same, making it easier to move around a multi-turn conversation.
 
 [中文说明](README.zh.md)
 
