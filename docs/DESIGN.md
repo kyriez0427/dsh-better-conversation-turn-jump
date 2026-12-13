@@ -124,7 +124,7 @@ scroller.scrollTo({ top, behavior: reduced-motion ? 'instant' : 'smooth' })
 
 - **用 `scrollTop`，不用 `scrollIntoView`**：`scrollIntoView` 会连带滚动外层容器，行为不可控。
 - **在 `requestAnimationFrame` 里执行**：避开宿主「折叠/展开」动画期间（`data-chat-motion`）测量到的中间位置。
-- **不阻止宿主逻辑**：程序化滚动会触发 `scroll` 事件，宿主的 reading 逻辑会判定为「读者移动了」并暂停 follow-tail —— 这正是我们想要的效果（读的时候不要被流式输出拽走）。
+- **不阻止宿主逻辑**：程序化滚动会触发 `scroll` 事件，按宿主 `use-chat-viewport.ts` 的 `readScroll()` / `movedByReader` 逻辑，应被判定为「读者移动」并暂停 follow-tail —— 这正是我们想要的效果（读的时候不要被流式输出拽走）。**M1 必须实测确认**，若未暂停则需在滚动后主动补一次位置校正。
 - **最后一条提问一定在已加载窗口里**（历史窗口永远包含尾部），所以不需要 `loadThrough`。更早的提问不在 v1 范围（§9 风险表已列）。
 
 ### 5.4 显隐状态机（R3）
