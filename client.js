@@ -38,10 +38,10 @@ window.__ModuleLoader__.load({
     const SYNC_MS = 300
     /** A move smaller than this is not worth a button press. */
     const MIN_STEP_PX = 4
-    /** Wheel travel that counts as one step. */
-    const WHEEL_STEP_PX = 36
+    /** Wheel travel that counts as one step: small enough that a single push jumps at once. */
+    const WHEEL_STEP_PX = 14
     /** Silence that ends a wheel gesture, so trackpad inertia cannot chain steps. */
-    const WHEEL_QUIET_MS = 80
+    const WHEEL_QUIET_MS = 60
 
     const DICTS = {
       en: {
@@ -327,7 +327,7 @@ window.__ModuleLoader__.load({
       const magnitude = Math.abs(deltaY)
       const fresh = now - latch.lastAt > WHEEL_QUIET_MS
         || (latch.lastDelta !== 0 && (deltaY > 0) !== (latch.lastDelta > 0))
-        || (magnitude >= 4 && magnitude > latch.lastMagnitude * 2)
+        || (magnitude >= 3 && magnitude > latch.lastMagnitude * 1.6)
       const accumulated = fresh ? 0 : latch.accumulated
       const fired = fresh ? false : latch.fired
       const next = { accumulated, fired, lastAt: now, lastDelta: deltaY, lastMagnitude: magnitude }
