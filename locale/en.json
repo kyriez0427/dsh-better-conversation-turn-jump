@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Better jump to prompt",
+    "description": "Adds previous and next prompt buttons above the turn rail, so you can step through your own prompts and start reading a long answer from its first line.",
+    "detail": "docs/DETAIL.md"
+  }
+}

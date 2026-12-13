@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Better jump to prompt">
+  <rect width="64" height="64" rx="14" fill="#101a2b"/>
+  <g stroke="#7dd3fc" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M26 15l6-5 6 5"/>
+    <path d="M26 49l6 5 6-5"/>
+  </g>
+  <g fill="#dbe6f5">
+    <rect x="24" y="23" width="16" height="4" rx="2"/>
+    <rect x="24" y="30" width="16" height="4" rx="2"/>
+    <rect x="24" y="37" width="16" height="4" rx="2"/>
+  </g>
+</svg>

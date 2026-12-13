@@ -2,7 +2,7 @@
 
 A small DeepSeek Harness plugin that adds **prev / next prompt** buttons right above the existing turn rail — so you can step through your own prompts instead of aiming at a tick and clicking it one by one.
 
-> **Status: design phase.** The feasibility study and implementation plan are written; the plugin code is not. See [docs/DESIGN.md](docs/DESIGN.md) (Chinese, detailed).
+> **Status: v0.1.0, installed locally for testing.** The control renders and docks to the rail; visual verification on the live page is pending. Design and constraints: [docs/DESIGN.md](docs/DESIGN.md) (Chinese, detailed).
 
 [中文说明](README.zh.md)
 
@@ -40,11 +40,11 @@ It hides itself when there is no rail (fewer than two turns, narrow window), whe
 
 | | |
 |---|---|
-| M0 | Bundle scaffold + a static placeholder in the overlay |
-| M1 | Rail measurement & docking, "back to this turn's prompt" |
-| M2 | Sequence + cursor + `↑`/`↓`, boundaries, visibility, theme, en/zh copy |
-| M3 | Two rebindable shortcuts via `ctx.shortcuts` (spike first) |
-| M4 | Degradation paths, compatibility self-check, `Config`, docs |
+| M0 | ✅ Bundle scaffold, locale, icon, detail doc |
+| M1 | ✅ Rail measurement & docking, "back to this turn's prompt" |
+| M2 | ✅ `↑`/`↓`, boundaries, visibility, theme, en/zh copy |
+| M3 | ⏳ Rebindable shortcuts via `ctx.shortcuts` (spike first) |
+| M4 | ⏳ `Config` (offset / motion / visibility), compatibility self-check |
 
 ## Install (once M0–M1 land)
 
