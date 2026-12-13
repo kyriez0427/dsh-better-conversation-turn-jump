@@ -44,5 +44,6 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kyriez0427/dsh-better-jump-to-prompt.git"
-  }
+  },
+  "license": "MIT"
 }

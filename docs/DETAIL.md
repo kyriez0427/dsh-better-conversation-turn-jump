@@ -19,4 +19,4 @@ The arrows and the wheel share one positioning rule and always jump to the same 
 
 No configuration is required. Open a conversation with a long answer, scroll into the middle of it, then press the up arrow or roll the wheel over the rail.
 
-Works with DeepSeek Harness 0.3.0-rc.1.
+Developed and verified on DeepSeek Harness 0.3.0-rc.1; it works as described.

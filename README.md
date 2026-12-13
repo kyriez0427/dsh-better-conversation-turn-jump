@@ -28,7 +28,7 @@ The arrows and the wheel share one positioning rule and always jump to the same 
 
 ## Install
 
-Requires **DeepSeek Harness 0.3.0-rc.1**.
+Developed and verified on **DeepSeek Harness 0.3.0-rc.1**; it works as described.
 
 ```sh
 git clone https://github.com/kyriez0427/dsh-better-jump-to-prompt.git

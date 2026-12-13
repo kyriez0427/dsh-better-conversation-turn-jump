@@ -28,7 +28,7 @@ DSH 在对话左侧提供了一条轮次导航条，每一轮对话对应一个�
 
 ## 安装
 
-需要 DeepSeek Harness 0.3.0-rc.1。
+本插件在 **DeepSeek Harness 0.3.0-rc.1** 上开发并验证，使用正常。
 
 ```sh
 git clone https://github.com/kyriez0427/dsh-better-jump-to-prompt.git
