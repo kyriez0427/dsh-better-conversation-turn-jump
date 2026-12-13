@@ -10,7 +10,7 @@ DSH's turn rail is click-only: each tick corresponds to one turn, and jumping to
 
 - **Up arrow** — at the top of the rail. Moves to the previous prompt; the first press returns to the prompt of the turn being read.
 - **Down arrow** — at the bottom of the rail. Moves to the next prompt; at the last prompt it scrolls to the end of the conversation.
-- **Wheel** — with the pointer over the rail, one wheel notch or one two-finger swipe moves one prompt.
+- **Wheel** — with the pointer over the rail, one notch of the mouse wheel or one two-finger swipe on a trackpad moves one prompt.
 - **Boundary state** — a direction with no destination is disabled.
 
 The arrows and the wheel share one positioning rule and always jump to the same place.

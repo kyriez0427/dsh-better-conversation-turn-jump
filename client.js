@@ -45,8 +45,14 @@ window.__ModuleLoader__.load({
     const SYNC_MS = 300
     /** A move smaller than this is not worth a button press. */
     const MIN_STEP_PX = 4
-    /** Wheel travel that counts as one step: small enough that a single push jumps at once. */
-    const WHEEL_STEP_PX = 14
+    /**
+     * Wheel travel that counts as one step. Must stay at or below the smallest
+     * per-notch delta a real device reports: Chromium on macOS reports about
+     * 4px per mouse-notch, Windows about 100px, and line-mode wheels arrive
+     * normalized to 16px per line. A larger threshold would make a macOS mouse
+     * need several notches per step.
+     */
+    const WHEEL_STEP_PX = 4
     /** Silence that ends a wheel gesture, so trackpad inertia cannot chain steps. */
     const WHEEL_QUIET_MS = 30
 

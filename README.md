@@ -27,7 +27,7 @@ That suits precise navigation to a specific turn, but click-only interaction is 
 ## Features
 
 - **Arrows at both ends** — each click moves to the adjacent prompt. The first press of the up arrow returns to the prompt of the turn being read, so the answer can be read again from its beginning.
-- **Wheel gesture** — with the pointer over the rail, one wheel notch (or one two-finger swipe on a trackpad) moves one prompt; the pointer does not need to move.
+- **Wheel gesture** — with the pointer over the rail, one notch of the mouse wheel or one two-finger swipe on a trackpad moves one prompt; the pointer does not need to move.
 - **Boundary state** — when there is no earlier or later prompt, the corresponding button is disabled, so a click is never a no-op.
 
 The arrows and the wheel share one positioning rule and always jump to the same place.
