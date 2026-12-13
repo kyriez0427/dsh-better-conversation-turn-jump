@@ -7,6 +7,13 @@
  * `data-chat-flow`, `data-chat-flow-kind`, `data-chat-history`). Every such
  * read is confined to this file, and every failure degrades to "render
  * nothing" rather than breaking the page.
+ *
+ * Extension points, in the order a change usually touches them:
+ * - `SEL` — every host marker, so porting to a new DSH release is one edit.
+ * - constants below — gaps, sizes, wheel feel, sync interval.
+ * - `go()` — the only action surface; a shortcut or menu item just calls it.
+ * - `measure()` — decides where the caps dock and when they hide.
+ * - `DICTS` — one entry per locale; unknown locales fall back to English.
  */
 window.__ModuleLoader__.load({
   id: 'better-jump-to-prompt-buttons',
@@ -42,6 +49,23 @@ window.__ModuleLoader__.load({
     const WHEEL_STEP_PX = 14
     /** Silence that ends a wheel gesture, so trackpad inertia cannot chain steps. */
     const WHEEL_QUIET_MS = 30
+
+    /**
+     * Every host marker this plugin reads, in one place: a DSH release that
+     * renames one of them is a change here, not a hunt through the file.
+     */
+    const SEL = {
+      chat: '[data-conversation-region="chat"]',
+      mainVariant: '[data-conversation-variant="main"]',
+      scroller: '[data-conversation-scroll]',
+      flow: '[data-chat-flow]',
+      userRow: '[data-chat-flow-kind="user"]',
+      composer: '[data-conversation-region="composer"]',
+      history: '[data-chat-history]',
+      mark: 'button[data-index]',
+      rail: 'nav',
+      hidden: '[hidden]',
+    }
 
     const DICTS = {
       en: {
@@ -79,7 +103,7 @@ window.__ModuleLoader__.load({
     }
 
     const STYLE = `
-.bjp-layer{position:fixed;inset:0;z-index:60;pointer-events:none}
+.bjp-layer{position:fixed;left:0;top:0;width:0;height:0;z-index:60;pointer-events:none}
 .bjp-btn{position:absolute;pointer-events:auto;box-sizing:border-box;width:${BUTTON_PX}px;height:${BUTTON_PX}px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bjp-btn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .bjp-btn:active:not(:disabled){background:var(--dsw-alias-bg-layer-1)}
@@ -90,10 +114,17 @@ window.__ModuleLoader__.load({
     const STYLE_ELEMENT = h('style', { key: 'style' }, STYLE)
 
     let warnedContract = false
+    let warnedMeasure = false
     function warnContractOnce() {
       if (warnedContract) return
       warnedContract = true
       console.warn('[better-jump-to-prompt-buttons] unsupported DOM contract: no [data-chat-flow] in the chat scrollport')
+    }
+    /** Report the first unexpected failure once, then stay quiet and hidden. */
+    function warnMeasureOnce(error) {
+      if (warnedMeasure) return
+      warnedMeasure = true
+      console.warn('[better-jump-to-prompt-buttons] measurement failed; the buttons stay hidden', error)
     }
 
     // ---------------------------------------------------------------- adapter
@@ -101,15 +132,15 @@ window.__ModuleLoader__.load({
     /** The visible conversation (the main one wins over a side panel), or null. */
     function visibleChat() {
       let fallback = null
-      const roots = document.querySelectorAll('[data-conversation-region="chat"]')
+      const roots = document.querySelectorAll(SEL.chat)
       for (let index = 0; index < roots.length; index += 1) {
         const root = roots[index]
-        const scroller = root.querySelector('[data-conversation-scroll]')
+        const scroller = root.querySelector(SEL.scroller)
         if (scroller === null) continue
         const rect = scroller.getBoundingClientRect()
         if (rect.width < 1 || rect.height < 1) continue
         if (rect.bottom <= 0 || rect.top >= window.innerHeight) continue
-        if (root.getAttribute('data-conversation-variant') === 'main') return { root, scroller }
+        if (root.matches(SEL.mainVariant)) return { root, scroller }
         if (fallback === null || rect.width > fallback.width) fallback = { root, scroller, width: rect.width }
       }
       return fallback === null ? null : { root: fallback.root, scroller: fallback.scroller }
@@ -117,12 +148,12 @@ window.__ModuleLoader__.load({
 
     /** The turn rail's frame, used only as a docking anchor. */
     function railOf(root) {
-      const scroller = root.querySelector('[data-conversation-scroll]')
-      const flow = scroller === null ? null : scroller.querySelector('[data-chat-flow]')
-      const navs = root.querySelectorAll('nav')
+      const scroller = root.querySelector(SEL.scroller)
+      const flow = scroller === null ? null : scroller.querySelector(SEL.flow)
+      const navs = root.querySelectorAll(SEL.rail)
       for (let index = 0; index < navs.length; index += 1) {
         const nav = navs[index]
-        if (nav.querySelector('button[data-index]') === null) continue
+        if (nav.querySelector(SEL.mark) === null) continue
         // The rail is a sibling of the transcript, never part of it.
         if (flow !== null && flow.contains(nav)) continue
         const rect = nav.getBoundingClientRect()
@@ -135,11 +166,11 @@ window.__ModuleLoader__.load({
     /** Top-level durable user rows, in transcript order. */
     function promptRows(scroller) {
       const rows = []
-      const all = scroller.querySelectorAll('[data-chat-flow-kind="user"]')
+      const all = scroller.querySelectorAll(SEL.userRow)
       for (let index = 0; index < all.length; index += 1) {
         const row = all[index]
-        if (row.closest('[hidden]') !== null) continue
-        if (row.closest('[data-conversation-region="composer"]') !== null) continue
+        if (row.closest(SEL.hidden) !== null) continue
+        if (row.closest(SEL.composer) !== null) continue
         let nested = false
         let parent = row.parentElement
         while (parent !== null && parent !== scroller) {
@@ -153,7 +184,7 @@ window.__ModuleLoader__.load({
 
     /** Whether the transcript still has an earlier page the host can load. */
     function canLoadEarlier(root) {
-      return root.querySelector('[data-chat-history] button:not([disabled])') !== null
+      return root.querySelector(`${SEL.history} button:not([disabled])`) !== null
     }
 
     /** The rail's docking box, measured against the ticks themselves. */
@@ -164,7 +195,7 @@ window.__ModuleLoader__.load({
       // there the column's outer box is the real end.
       const scrollable = inner !== null && inner.scrollHeight > inner.clientHeight + 1
       if (!scrollable) {
-        const marks = rail.querySelectorAll('button[data-index]')
+        const marks = rail.querySelectorAll(SEL.mark)
         if (marks.length > 0) {
           return {
             left: rect.left,
@@ -232,7 +263,7 @@ window.__ModuleLoader__.load({
       const context = chat === undefined ? visibleChat() : chat
       if (context === null) return null
       const { root, scroller } = context
-      if (scroller.querySelector('[data-chat-flow]') === null) {
+      if (scroller.querySelector(SEL.flow) === null) {
         if (scroller.scrollHeight > 0) warnContractOnce()
         return null
       }
@@ -245,7 +276,7 @@ window.__ModuleLoader__.load({
       // only a genuinely wide gutter keeps a deliberate one-turn fallback.
       if (rail === null && gutter < FALLBACK_GUTTER_PX) return null
 
-      const composer = root.querySelector('[data-conversation-region="composer"]')
+      const composer = root.querySelector(SEL.composer)
       const composerRect = composer === null ? null : composer.getBoundingClientRect()
       const bandTop = state.rect.top
       const bandBottom = composerRect !== null && composerRect.height > 0 ? composerRect.top : state.rect.bottom
@@ -369,7 +400,8 @@ window.__ModuleLoader__.load({
             let next = null
             try {
               next = measure(chat)
-            } catch {
+            } catch (error) {
+              warnMeasureOnce(error)
               next = null
             }
             const signature = signatureOf(next)
@@ -389,7 +421,7 @@ window.__ModuleLoader__.load({
             const chat = visibleChat()
             const scroller = chat === null ? null : chat.scroller
             const rail = chat === null ? null : railOf(chat.root)
-            const composer = chat === null ? null : chat.root.querySelector('[data-conversation-region="composer"]')
+            const composer = chat === null ? null : chat.root.querySelector(SEL.composer)
             if (scroller === bound.scroller && rail === bound.rail && composer === bound.composer) return chat
             if (observer !== null) { observer.disconnect(); observer = null }
             if (bound.scroller !== null) bound.scroller.removeEventListener('scroll', schedule)
@@ -430,7 +462,9 @@ window.__ModuleLoader__.load({
             const unit = event.deltaMode === 1 ? 16
               : event.deltaMode === 2 ? (bound.scroller === null ? 800 : bound.scroller.clientHeight)
                 : 1
-            const step = wheelStep(latch, event.deltaY * unit, event.timeStamp || performance.now())
+            // performance.now() keeps one clock: event.timeStamp is not on the
+            // same timeline in every browser.
+            const step = wheelStep(latch, event.deltaY * unit, performance.now())
             latch = step.next
             if (step.direction !== 0) go(!prefersReducedMotion(), step.direction)
           }
