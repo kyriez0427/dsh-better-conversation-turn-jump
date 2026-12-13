@@ -1,6 +1,6 @@
 # Better jump to prompt
 
-In DeepSeek Harness, the model often answers with long passages, and we want to jump back to the previous prompt to read that answer from the beginning. Today that means clicking the matching tick on the turn rail beside the conversation: the ticks are narrow, so the mouse has to be aimed carefully, and the rail only responds to clicks — it is not easy to use, and not elegant.
+In DeepSeek Harness, the model often answers with long passages, and we want to jump back to the previous prompt to read that answer from the beginning. Today that means clicking the matching tick on the turn rail beside the conversation: the ticks are narrow, so the mouse has to be aimed carefully, and the turn rail only responds to clicks — it is not easy to use, and not elegant.
 
 This plugin adds an arrow at each end of the turn rail: one click steps to the previous or next prompt. With the mouse over the turn rail, the wheel — a two-finger swipe on a trackpad works too — does the same.
 
