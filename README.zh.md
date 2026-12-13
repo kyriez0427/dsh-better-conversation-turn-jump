@@ -1,4 +1,4 @@
-# dsh-better-jump-to-prompt · 更好的提问跳转
+# dsh-better-jump-to-prompt · 更好的对话内跳转
 
 为 DeepSeek Harness 提供更便捷的提问跳转：在对话左侧轮次导航条的两端增加上下箭头，可逐条切换到上一条或下一条提问，同时支持在导航条上使用滚轮手势。
 
