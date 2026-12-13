@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "更好的每轮对话跳转 in DSH — 对话旁的两个箭头，滚轮与触控板同样可用",
+  "description": "Jump between conversation turns in DeepSeek Harness — two arrows beside the chat, a mouse wheel, or a two-finger swipe",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
