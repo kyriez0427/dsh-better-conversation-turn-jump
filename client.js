@@ -41,7 +41,7 @@ window.__ModuleLoader__.load({
     /** Wheel travel that counts as one step. */
     const WHEEL_STEP_PX = 36
     /** Silence that ends a wheel gesture, so trackpad inertia cannot chain steps. */
-    const WHEEL_QUIET_MS = 200
+    const WHEEL_QUIET_MS = 80
 
     const DICTS = {
       en: {
@@ -312,19 +312,25 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * One wheel gesture yields at most one step: deltas accumulate, and a
-     * gesture that already fired stays latched until the wheel goes quiet, so a
-     * trackpad's inertial tail cannot jump several prompts from one flick.
-     * @param latch - accumulated travel, whether this gesture fired, and its last event time.
+     * One wheel gesture yields at most one step, so a trackpad flick cannot
+     * jump several prompts while it coasts. A gesture is considered finished —
+     * and the next one starts — on silence, on a direction change, or on a
+     * sudden speed increase: inertial coasting only ever slows down, so a
+     * bigger event than the last one means a new push.
+     * @param latch - accumulated travel, fired flag, last event time, and the
+     *   previous event's sign and magnitude.
      * @param deltaY - this event's vertical travel.
      * @param now - event time in milliseconds.
      * @returns the next latch and the step to take (-1, 0 or 1).
      */
     function wheelStep(latch, deltaY, now) {
-      const quiet = now - latch.lastAt > WHEEL_QUIET_MS
-      const accumulated = quiet ? 0 : latch.accumulated
-      const fired = quiet ? false : latch.fired
-      const next = { accumulated, fired, lastAt: now }
+      const magnitude = Math.abs(deltaY)
+      const fresh = now - latch.lastAt > WHEEL_QUIET_MS
+        || (latch.lastDelta !== 0 && (deltaY > 0) !== (latch.lastDelta > 0))
+        || (magnitude >= 4 && magnitude > latch.lastMagnitude * 2)
+      const accumulated = fresh ? 0 : latch.accumulated
+      const fired = fresh ? false : latch.fired
+      const next = { accumulated, fired, lastAt: now, lastDelta: deltaY, lastMagnitude: magnitude }
       if (fired) return { next, direction: 0 }
       const total = accumulated + deltaY
       if (Math.abs(total) < WHEEL_STEP_PX) return { next: { ...next, accumulated: total }, direction: 0 }
@@ -400,7 +406,7 @@ window.__ModuleLoader__.load({
           // Wheel over the rail jumps one prompt per gesture; the listener is
           // non-passive because handling the gesture must also stop the rail's
           // own list from scrolling underneath it.
-          let latch = { accumulated: 0, fired: false, lastAt: -Infinity }
+          let latch = { accumulated: 0, fired: false, lastAt: -Infinity, lastDelta: 0, lastMagnitude: 0 }
           const onWheel = event => {
             if (!visibleRef.current || event.defaultPrevented) return
             const rail = bound.rail
