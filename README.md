@@ -40,7 +40,9 @@ To remove it: **Plugins** → remove that entry.
 
 ## Privacy
 
-No network requests, no local storage, no telemetry. Only element positions on the page are read; message content is never accessed.
+The plugin reads only the positions of DSH's page elements in the local page, to dock the two arrows at the ends of the turn rail and to tell where you are reading. It never reads message content, account details, credentials, or any other sensitive data.
+
+It also makes no network requests, writes nothing to local storage, and reports nothing.
 
 ## License
 
