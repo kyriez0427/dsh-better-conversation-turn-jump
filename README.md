@@ -1,46 +1,46 @@
 # dsh-better-jump-to-prompt
 
-Adds an up/down arrow pair to DeepSeek Harness, so you can jump to the previous or next prompt in one click. The mouse wheel works too.
+Adds a pair of arrows to DeepSeek Harness for navigating between prompts: step to the previous or next prompt from either end of the conversation's turn rail, or use the wheel while the pointer is over it.
 
 [中文说明](README.zh.md)
 
 ---
 
-![Two arrows at the ends of the row of ticks beside the conversation](docs/preview.svg)
+![Two arrows at the ends of the turn rail](docs/preview.svg)
 
-## What was awkward
+## Background
 
-DSH puts a row of small ticks beside the conversation, one per turn. To go back to a turn, you click the matching tick.
+DSH places a turn rail beside the conversation, with one tick per turn; clicking a tick jumps to that turn.
 
-That has a few problems:
+That suits precise navigation to a specific turn, but costs more effort when:
 
-- The ticks are thin, so you have to aim.
-- Clicking is the only option — there is no "previous" or "next".
-- When a long answer just landed and all you want is the message you sent, you still have to move the mouse over and find that tick.
+- the ticks are small and require careful aiming;
+- clicking is the only input — there is no previous/next movement;
+- after a long answer, returning to the prompt just sent still means moving the pointer and locating the right tick.
 
-## What you get
+## Features
 
-- **Click the arrows.** An up and a down arrow sit at the two ends of that row. Press once for the previous prompt, again for the one before it. The first press goes to the prompt of the turn you are reading, so you can start the answer again from its first line.
-- **Or use the wheel.** With the pointer over the row, one wheel notch is one prompt; on a trackpad, one two-finger swipe is one prompt. Your hand never leaves the trackpad.
-- **Greyed out at the ends.** When there is nothing earlier or later, the button is grey — never a click that does nothing.
+- **Arrows at both ends** — each click moves to the adjacent prompt. The first press of the up arrow returns to the prompt of the turn being read, so the answer can be read again from its beginning.
+- **Wheel gesture** — with the pointer over the rail, one wheel notch (or one two-finger swipe on a trackpad) moves one prompt; the pointer does not need to move.
+- **Boundary state** — when there is no earlier or later prompt, the corresponding button is disabled, so a click is never a no-op.
 
-The arrows and the wheel always land in the same place.
+The arrows and the wheel share one positioning rule and always jump to the same place.
 
 ## Install
 
-Works with **DeepSeek Harness 0.3.0-rc.1**.
+Requires **DeepSeek Harness 0.3.0-rc.1**.
 
 ```sh
 git clone https://github.com/kyriez0427/dsh-better-jump-to-prompt.git
 ```
 
-Then in Harness: **Plugins → Add plugin → choose the cloned folder**. If the arrows do not show up right away, reload the page.
+In Harness, open **Plugins → Add plugin** and choose the cloned directory. If the arrows do not appear immediately, reload the page.
 
 To remove it: **Plugins** → remove that entry.
 
 ## Privacy
 
-No network requests, no storage, no telemetry. It only reads element positions on the page — never message text.
+No network requests, no local storage, no telemetry. Only element positions on the page are read; message content is never accessed.
 
 ## License
 
