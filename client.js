@@ -1,12 +1,12 @@
 /**
  * better-jump-to-prompt — Client half.
  *
- * Docks a compact prev/next pair just above the host's turn rail and walks the
- * reader between their own prompts. The host exposes no "scroll to message"
- * API, so the row geometry comes from the rendered contract
- * (`data-conversation-scroll`, `data-chat-flow-kind`, `data-chat-node-key`,
- * `data-chat-history`); every such read is confined to this file and every
- * failure degrades to "render nothing".
+ * Caps the host's turn rail with prev/next prompt buttons and walks the reader
+ * between their own prompts. The host exposes no "scroll to message" API, so
+ * row geometry comes from the rendered contract (`data-conversation-scroll`,
+ * `data-chat-flow`, `data-chat-flow-kind`, `data-chat-history`). Every such
+ * read is confined to this file, and every failure degrades to "render
+ * nothing" rather than breaking the page.
  */
 window.__ModuleLoader__.load({
   id: 'better-jump-to-prompt',
@@ -18,26 +18,25 @@ window.__ModuleLoader__.load({
     const NS = 'better-jump-to-prompt'
     /** Top gap the host's own turn jump uses (`scrollToTurn` aligns at 24px). */
     const OFFSET_PX = 24
-    /** Gap between a button and the rail's end; the host reserves 32px per end. */
+    /** Gap between a cap and the rail end; the host reserves 32px per end. */
     const EDGE_GAP_PX = 4
-    /** Gap between the two buttons in the no-rail fallback. */
+    /** Gap between the two caps in the no-rail fallback. */
     const STACK_GAP_PX = 6
     const BUTTON_PX = 28
-    const STACK_HEIGHT_PX = BUTTON_PX * 2 + 6
+    const STACK_HEIGHT_PX = BUTTON_PX * 2 + STACK_GAP_PX
     /**
-     * The host rail's ticks are left-anchored inside its 28px column:
-     * `.mark::before { left: 0; width: 20px; transform-origin: left center }`.
-     * A resting tick is scaled to 12px (`scaleX(0.6)`) and only the current
-     * turn's tick grows to the full 20px, so the caps are drawn 14px wide and
-     * flush with the tick's left edge to read as the same ladder.
+     * The host rail's ticks are left-anchored inside its 28px column
+     * (`.mark::before { left: 0; width: 20px; transform-origin: left center }`).
+     * A resting tick renders 12px wide and only the current turn's grows to
+     * 20px, so a 14px cap flush with that left edge reads as part of the ladder.
      */
     const ICON_PX = 14
-    /** Minimum left gutter that can hold the 28px column without touching text. */
+    /** Left gutter needed for the 28px button column to clear the transcript. */
     const MIN_GUTTER_PX = 44
-    /** Without a rail, require room for the host's own rail to have existed. */
+    /** Without a rail, the gutter must be wide enough for the host's own rail. */
     const FALLBACK_GUTTER_PX = 52
     const SYNC_MS = 300
-    /** Movement below this is not worth a button press. */
+    /** A move smaller than this is not worth a button press. */
     const MIN_STEP_PX = 4
 
     const DICTS = {
@@ -94,7 +93,7 @@ window.__ModuleLoader__.load({
 
     // ---------------------------------------------------------------- adapter
 
-    /** The one visible conversation, or null (other panel, no session, narrow). */
+    /** The visible conversation (the main one wins over a side panel), or null. */
     function visibleChat() {
       let fallback = null
       const roots = document.querySelectorAll('[data-conversation-region="chat"]')
@@ -105,8 +104,6 @@ window.__ModuleLoader__.load({
         const rect = scroller.getBoundingClientRect()
         if (rect.width < 1 || rect.height < 1) continue
         if (rect.bottom <= 0 || rect.top >= window.innerHeight) continue
-        // A side-panel conversation can be mounted beside the main one: the
-        // main column wins whenever it is on screen.
         if (root.getAttribute('data-conversation-variant') === 'main') return { root, scroller }
         if (fallback === null || rect.width > fallback.width) fallback = { root, scroller, width: rect.width }
       }
@@ -154,31 +151,73 @@ window.__ModuleLoader__.load({
       return root.querySelector('[data-chat-history] button:not([disabled])') !== null
     }
 
-    /**
-     * Reading-line neighbours.
-     * `prev` excludes a row sitting on the line (that one is where the reader
-     * already stands, so the next press moves one further up); `next` includes
-     * it, so one press moves the reader forward.
-     */
-    function resolve(scroller, rows, root) {
-      const line = scroller.scrollTop + OFFSET_PX
-      let prev = -1
-      let next = -1
-      for (let index = 0; index < rows.length; index += 1) {
-        const top = rows[index].getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
-        if (top <= line - 8) prev = index
-        if (top <= line + 4) next = index
+    /** The rail's docking box, measured against the ticks themselves. */
+    function railAnchor(rail) {
+      const rect = rail.getBoundingClientRect()
+      const inner = rail.firstElementChild
+      // A capped rail scrolls its ticks, so only the mounted window is on show:
+      // there the column's outer box is the real end.
+      const scrollable = inner !== null && inner.scrollHeight > inner.clientHeight + 1
+      if (!scrollable) {
+        const marks = rail.querySelectorAll('button[data-index]')
+        if (marks.length > 0) {
+          return {
+            left: rect.left,
+            top: marks[0].getBoundingClientRect().top,
+            bottom: marks[marks.length - 1].getBoundingClientRect().bottom,
+          }
+        }
       }
-      return { prev, next, canLoad: canLoadEarlier(root) }
+      return { left: rect.left, top: rect.top, bottom: rect.bottom }
     }
 
-    function scrollLimit(scroller) {
-      return Math.max(0, scroller.scrollHeight - scroller.clientHeight)
-    }
-
-    function targetTop(scroller, row, limit) {
-      const raw = row.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - OFFSET_PX
-      return Math.min(limit, Math.max(0, raw))
+    /**
+     * Resolve the reading position and both jump targets once, so rendering and
+     * clicking can never disagree about where "previous" and "next" point.
+     * `prev` skips a row sitting exactly on the line (the reader stands there);
+     * `next` includes it (one press moves forward).
+     * @returns the plan, or null when the transcript holds no prompt.
+     */
+    function plan(chat) {
+      const { root, scroller } = chat
+      const rows = promptRows(scroller)
+      if (rows.length === 0) return null
+      const rect = scroller.getBoundingClientRect()
+      const scrollTop = scroller.scrollTop
+      const line = scrollTop + OFFSET_PX
+      const limit = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+      const topOf = index => rows[index].getBoundingClientRect().top - rect.top + scrollTop
+      // Rows are in document order, so their tops increase monotonically.
+      const lastAtOrAbove = threshold => {
+        let low = 0
+        let high = rows.length
+        while (low < high) {
+          const middle = (low + high) >> 1
+          if (topOf(middle) <= threshold) low = middle + 1
+          else high = middle
+        }
+        return low - 1
+      }
+      const clamp = value => Math.min(limit, Math.max(0, value))
+      const prev = lastAtOrAbove(line - 8)
+      const nextIndex = lastAtOrAbove(line + 4) + 1
+      const prevTarget = prev >= 0 ? clamp(topOf(prev) - OFFSET_PX) : null
+      const nextTarget = nextIndex < rows.length ? clamp(topOf(nextIndex) - OFFSET_PX) : limit
+      const canLoad = canLoadEarlier(root)
+      return {
+        scroller,
+        rows,
+        rect,
+        scrollTop,
+        limit,
+        prevTarget,
+        nextIndex,
+        nextTarget,
+        canLoad,
+        canUp: prevTarget !== null ? prevTarget < scrollTop - MIN_STEP_PX : canLoad,
+        canDown: nextTarget > scrollTop + MIN_STEP_PX,
+        gutter: rows[0].getBoundingClientRect().left - rect.left,
+      }
     }
 
     /** Dock geometry plus button states; null means "show nothing". */
@@ -186,110 +225,77 @@ window.__ModuleLoader__.load({
       const chat = visibleChat()
       if (chat === null) return null
       const { root, scroller } = chat
-      const flow = scroller.querySelector('[data-chat-flow]')
-      if (flow === null && scroller.scrollHeight > 0) { warnContractOnce(); return null }
-      const rows = promptRows(scroller)
-      if (rows.length === 0) return null
-
-      const scrollerRect = scroller.getBoundingClientRect()
-      const gutter = rows[0].getBoundingClientRect().left - scrollerRect.left
-      if (gutter < MIN_GUTTER_PX) return null
+      if (scroller.querySelector('[data-chat-flow]') === null) {
+        if (scroller.scrollHeight > 0) warnContractOnce()
+        return null
+      }
+      const state = plan(chat)
+      if (state === null || state.gutter < MIN_GUTTER_PX) return null
       const rail = railOf(root)
       // Without a rail the host has hidden its own column (narrow layout), so
       // only a genuinely wide gutter keeps a deliberate one-turn fallback.
-      if (rail === null && gutter < FALLBACK_GUTTER_PX) return null
+      if (rail === null && state.gutter < FALLBACK_GUTTER_PX) return null
 
       const composer = root.querySelector('[data-conversation-region="composer"]')
       const composerRect = composer === null ? null : composer.getBoundingClientRect()
-      const bandTop = scrollerRect.top
-      const bandBottom = composerRect !== null && composerRect.height > 0 ? composerRect.top : scrollerRect.bottom
+      const bandTop = state.rect.top
+      const bandBottom = composerRect !== null && composerRect.height > 0 ? composerRect.top : state.rect.bottom
       if (bandBottom - bandTop < STACK_HEIGHT_PX + 16) return null
 
-      // The buttons cap the rail's two ends, so the ladder reads as one control.
-      // The host caps the rail at `band - 64`, which reserves 32px per end:
-      // a 28px button plus this gap always fits at the extreme.
       let left
       let upTop
       let downTop
       if (rail !== null) {
-        const railRect = rail.getBoundingClientRect()
-        // Flush with the resting tick's left edge, not the wider rail column.
-        left = railRect.left - (BUTTON_PX - ICON_PX) / 2
-        // Measure the two gaps against the tick rows themselves: the rail
-        // column carries a 1px inset at each end, and anything else asymmetric
-        // there would show up as one arrow sitting closer than the other.
-        let railTop = railRect.top
-        let railBottom = railRect.bottom
-        const inner = rail.firstElementChild
-        const scrollable = inner !== null && inner.scrollHeight > inner.clientHeight + 1
-        const marks = rail.querySelectorAll('button[data-index]')
-        if (!scrollable && marks.length > 0) {
-          railTop = marks[0].getBoundingClientRect().top
-          railBottom = marks[marks.length - 1].getBoundingClientRect().bottom
-        }
-        upTop = railTop - EDGE_GAP_PX - BUTTON_PX
-        downTop = railBottom + EDGE_GAP_PX
+        const anchor = railAnchor(rail)
+        left = anchor.left - (BUTTON_PX - ICON_PX) / 2
+        upTop = anchor.top - EDGE_GAP_PX - BUTTON_PX
+        downTop = anchor.bottom + EDGE_GAP_PX
       } else {
         // No rail to cap: keep the deliberate one-turn fallback as a centred pair.
-        left = scrollerRect.left + 12 - (BUTTON_PX - ICON_PX) / 2
+        left = state.rect.left + 12 - (BUTTON_PX - ICON_PX) / 2
         upTop = bandTop + (bandBottom - bandTop - STACK_HEIGHT_PX) / 2
         downTop = upTop + BUTTON_PX + STACK_GAP_PX
       }
       upTop = Math.max(bandTop + 2, upTop)
       downTop = Math.min(bandBottom - 2 - BUTTON_PX, downTop)
       if (upTop + BUTTON_PX > downTop - 2) return null
+      if (!state.canUp && !state.canDown) return null
 
-      const { prev, next, canLoad } = resolve(scroller, rows, root)
-      const limit = scrollLimit(scroller)
-      const nextIndex = next + 1
-      const upTarget = prev >= 0 ? targetTop(scroller, rows[prev], limit) : null
-      const downTarget = nextIndex < rows.length ? targetTop(scroller, rows[nextIndex], limit) : limit
-      const canUp = upTarget !== null ? upTarget < scroller.scrollTop - MIN_STEP_PX : canLoad
-      const canDown = downTarget > scroller.scrollTop + MIN_STEP_PX
-      if (!canUp && !canDown) return null
       return {
-        left: Math.round(left),
-        upTop: Math.round(upTop),
-        downTop: Math.round(downTop),
-        canUp,
-        canDown,
-        upLoad: upTarget === null,
-        downBottom: nextIndex >= rows.length,
+        left,
+        upTop,
+        downTop,
+        canUp: state.canUp,
+        canDown: state.canDown,
+        upLoad: state.prevTarget === null,
+        downBottom: state.nextIndex >= state.rows.length,
       }
     }
 
     function go(smooth, direction) {
       const chat = visibleChat()
       if (chat === null) return
-      const { root, scroller } = chat
-      const rows = promptRows(scroller)
-      if (rows.length === 0) return
-      const { prev, next, canLoad } = resolve(scroller, rows, root)
+      const state = plan(chat)
+      if (state === null) return
       const behavior = smooth ? 'smooth' : 'auto'
-      const limit = scrollLimit(scroller)
+      const { scroller } = state
       if (direction < 0) {
-        if (prev >= 0) {
-          scroller.scrollTo({ top: targetTop(scroller, rows[prev], limit), behavior })
-        } else if (canLoad) {
-          // The host pages history in when the transcript reaches its top.
-          scroller.scrollTo({ top: 0, behavior })
-        }
+        if (state.prevTarget !== null) scroller.scrollTo({ top: state.prevTarget, behavior })
+        else if (state.canLoad) scroller.scrollTo({ top: 0, behavior })
         return
       }
-      const nextIndex = next + 1
-      if (nextIndex < rows.length) scroller.scrollTo({ top: targetTop(scroller, rows[nextIndex], limit), behavior })
-      else scroller.scrollTo({ top: scroller.scrollHeight, behavior })
+      const atEnd = state.nextIndex >= state.rows.length
+      scroller.scrollTo({ top: atEnd ? scroller.scrollHeight : state.nextTarget, behavior })
     }
 
     function arrow(up) {
       return h('svg', {
-        width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none',
+        width: ICON_PX, height: ICON_PX, viewBox: '0 0 24 24', fill: 'none',
         'aria-hidden': true, focusable: false,
       }, h('path', {
-        // Rounded apex: the two arms meet through a small quadratic fillet and
-        // the stroke is heavier than a hairline, so the caps read as soft
-        // chevrons instead of sharp Vs. Both paths mirror about the box centre
-        // so the caps sit at exactly the same distance from their tick.
+        // Rounded apex: the arms meet through a small quadratic fillet and the
+        // stroke is heavier than a hairline, so the caps read as soft chevrons
+        // instead of sharp Vs. Both paths mirror about the box centre.
         d: up
           ? 'M2.8 15.6 L10.6 8.6 Q12 7.4 13.4 8.6 L21.2 15.6'
           : 'M2.8 7.4 L10.6 14.4 Q12 15.6 13.4 14.4 L21.2 7.4',
@@ -298,6 +304,14 @@ window.__ModuleLoader__.load({
     }
 
     // -------------------------------------------------------------- component
+
+    /** Sub-pixel geometry only re-renders when the rounded box or a state flips. */
+    function signatureOf(layout) {
+      if (layout === null) return 'none'
+      const { left, upTop, downTop, canUp, canDown, upLoad, downBottom } = layout
+      return `${Math.round(left)},${Math.round(upTop)},${Math.round(downTop)},`
+        + `${canUp ? 1 : 0}${canDown ? 1 : 0}${upLoad ? 1 : 0}${downBottom ? 1 : 0}`
+    }
 
     function createControls(t, ctx) {
       function Controls() {
@@ -318,9 +332,7 @@ window.__ModuleLoader__.load({
             } catch {
               next = null
             }
-            const signature = next === null
-              ? 'none'
-              : `${next.left},${next.upTop},${next.downTop},${next.canUp ? 1 : 0}${next.canDown ? 1 : 0}${next.upLoad ? 1 : 0}${next.downBottom ? 1 : 0}`
+            const signature = signatureOf(next)
             if (signature === lastSignature) return
             lastSignature = signature
             setLayout(next)
@@ -345,9 +357,8 @@ window.__ModuleLoader__.load({
             scroller.addEventListener('scroll', schedule, { passive: true })
             if (typeof ResizeObserver === 'function') {
               observer = new ResizeObserver(schedule)
-              const targets = [scroller, rail, composer]
-              for (let index = 0; index < targets.length; index += 1) {
-                if (targets[index] !== null) observer.observe(targets[index])
+              for (const target of [scroller, rail, composer]) {
+                if (target !== null) observer.observe(target)
               }
             }
           }
@@ -358,12 +369,15 @@ window.__ModuleLoader__.load({
           }
           tick()
           const interval = window.setInterval(tick, SYNC_MS)
+          const onVisible = () => { if (!document.hidden) tick() }
           window.addEventListener('resize', schedule)
+          document.addEventListener('visibilitychange', onVisible)
           return () => {
             cancelled = true
             if (frame !== 0) window.cancelAnimationFrame(frame)
             window.clearInterval(interval)
             window.removeEventListener('resize', schedule)
+            document.removeEventListener('visibilitychange', onVisible)
             if (observer !== null) observer.disconnect()
             if (bound.scroller !== null) bound.scroller.removeEventListener('scroll', schedule)
           }
