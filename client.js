@@ -4,9 +4,9 @@
  * Docks a compact prev/next pair just above the host's turn rail and walks the
  * reader between their own prompts. The host exposes no "scroll to message"
  * API, so the row geometry comes from the rendered contract
- * (`data-conversation-scroll`, `data-chat-flow-kind`, `data-chat-node-key`);
- * every such read is confined to this file and every failure degrades to
- * "render nothing".
+ * (`data-conversation-scroll`, `data-chat-flow-kind`, `data-chat-node-key`,
+ * `data-chat-history`); every such read is confined to this file and every
+ * failure degrades to "render nothing".
  */
 window.__ModuleLoader__.load({
   id: 'better-jump-to-prompt',
@@ -21,24 +21,54 @@ window.__ModuleLoader__.load({
     const GAP_PX = 8
     const BUTTON_PX = 28
     const STACK_HEIGHT_PX = BUTTON_PX * 2 + 6
-    /** Left gutter must fit the rail-like column before anything is shown. */
+    /** Minimum left gutter that can hold the 28px column without touching text. */
     const MIN_GUTTER_PX = 44
-    const SYNC_MS = 250
+    /** Without a rail, require room for the host's own rail to have existed. */
+    const FALLBACK_GUTTER_PX = 52
+    const SYNC_MS = 300
+    /** Movement below this is not worth a button press. */
+    const MIN_STEP_PX = 4
 
     const DICTS = {
-      en: { prev: 'Previous prompt', next: 'Next prompt', label: 'Prompt navigation' },
-      zh: { prev: '上一条提问', next: '下一条提问', label: '提问跳转' },
-      ja: { prev: '前のプロンプト', next: '次のプロンプト', label: 'プロンプト移動' },
-      es: { prev: 'Prompt anterior', next: 'Prompt siguiente', label: 'Navegación de prompts' },
-      fr: { prev: 'Prompt précédent', next: 'Prompt suivant', label: 'Navigation des prompts' },
-      de: { prev: 'Vorheriger Prompt', next: 'Nächster Prompt', label: 'Prompt-Navigation' },
-      ru: { prev: 'Предыдущий запрос', next: 'Следующий запрос', label: 'Навигация по запросам' },
-      pt: { prev: 'Prompt anterior', next: 'Próximo prompt', label: 'Navegação de prompts' },
+      en: {
+        prev: 'Previous prompt', next: 'Next prompt', bottom: 'Go to latest', load: 'Load earlier prompts',
+        noPrev: 'No earlier prompt', noNext: 'Already at the latest', label: 'Prompt navigation',
+      },
+      zh: {
+        prev: '上一条提问', next: '下一条提问', bottom: '回到最新', load: '加载更早的提问',
+        noPrev: '没有更早的提问', noNext: '已经在最新', label: '提问跳转',
+      },
+      ja: {
+        prev: '前のプロンプト', next: '次のプロンプト', bottom: '最新へ', load: '以前のプロンプトを読み込む',
+        noPrev: 'これより前はありません', noNext: 'すでに最新です', label: 'プロンプト移動',
+      },
+      es: {
+        prev: 'Prompt anterior', next: 'Prompt siguiente', bottom: 'Ir a lo más reciente', load: 'Cargar prompts anteriores',
+        noPrev: 'No hay prompt anterior', noNext: 'Ya estás en lo más reciente', label: 'Navegación de prompts',
+      },
+      fr: {
+        prev: 'Prompt précédent', next: 'Prompt suivant', bottom: 'Aller au plus récent', load: 'Charger les prompts précédents',
+        noPrev: 'Aucun prompt précédent', noNext: 'Déjà au plus récent', label: 'Navigation des prompts',
+      },
+      de: {
+        prev: 'Vorheriger Prompt', next: 'Nächster Prompt', bottom: 'Zum Neuesten', load: 'Frühere Prompts laden',
+        noPrev: 'Kein früherer Prompt', noNext: 'Bereits am neuesten', label: 'Prompt-Navigation',
+      },
+      ru: {
+        prev: 'Предыдущий запрос', next: 'Следующий запрос', bottom: 'К последнему', load: 'Загрузить предыдущие запросы',
+        noPrev: 'Предыдущих запросов нет', noNext: 'Уже последний', label: 'Навигация по запросам',
+      },
+      pt: {
+        prev: 'Prompt anterior', next: 'Próximo prompt', bottom: 'Ir para o mais recente', load: 'Carregar prompts anteriores',
+        noPrev: 'Nenhum prompt anterior', noNext: 'Já está no mais recente', label: 'Navegação de prompts',
+      },
     }
 
+    // The host rail right-aligns 20px ticks inside a 28px column, so the glyph
+    // is inset by the same 8px to sit on the ticks instead of the column centre.
     const STYLE = `
-.bjp-stack{position:fixed;z-index:60;display:flex;flex-direction:column;gap:6px;pointer-events:none}
-.bjp-btn{pointer-events:auto;box-sizing:border-box;width:${BUTTON_PX}px;height:${BUTTON_PX}px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.bjp-stack{position:fixed;z-index:60;width:${BUTTON_PX}px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.bjp-btn{pointer-events:auto;box-sizing:border-box;width:${BUTTON_PX}px;height:${BUTTON_PX}px;display:flex;align-items:center;justify-content:center;padding:0 0 0 8px;margin:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bjp-btn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .bjp-btn:active:not(:disabled){background:var(--dsw-alias-bg-layer-1)}
 .bjp-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
@@ -46,10 +76,18 @@ window.__ModuleLoader__.load({
 @media (prefers-reduced-motion: reduce){.bjp-btn{transition:none}}
 `
 
+    let warnedContract = false
+    function warnContractOnce() {
+      if (warnedContract) return
+      warnedContract = true
+      console.warn('[better-jump-to-prompt] unsupported DOM contract: no [data-chat-flow] in the chat scrollport')
+    }
+
     // ---------------------------------------------------------------- adapter
 
     /** The one visible conversation, or null (other panel, no session, narrow). */
     function visibleChat() {
+      let fallback = null
       const roots = document.querySelectorAll('[data-conversation-region="chat"]')
       for (let index = 0; index < roots.length; index += 1) {
         const root = roots[index]
@@ -58,19 +96,29 @@ window.__ModuleLoader__.load({
         const rect = scroller.getBoundingClientRect()
         if (rect.width < 1 || rect.height < 1) continue
         if (rect.bottom <= 0 || rect.top >= window.innerHeight) continue
-        return { root, scroller }
+        // A side-panel conversation can be mounted beside the main one: the
+        // main column wins whenever it is on screen.
+        if (root.getAttribute('data-conversation-variant') === 'main') return { root, scroller }
+        if (fallback === null || rect.width > fallback.width) fallback = { root, scroller, width: rect.width }
       }
-      return null
+      return fallback === null ? null : { root: fallback.root, scroller: fallback.scroller }
     }
 
     /** The turn rail's frame, used only as a docking anchor. */
     function railOf(root) {
-      const mark = root.querySelector('button[data-index]')
-      if (mark === null) return null
-      const nav = mark.closest('nav')
-      if (nav === null) return null
-      const rect = nav.getBoundingClientRect()
-      return rect.width < 1 || rect.height < 1 ? null : nav
+      const scroller = root.querySelector('[data-conversation-scroll]')
+      const flow = scroller === null ? null : scroller.querySelector('[data-chat-flow]')
+      const navs = root.querySelectorAll('nav')
+      for (let index = 0; index < navs.length; index += 1) {
+        const nav = navs[index]
+        if (nav.querySelector('button[data-index]') === null) continue
+        // The rail is a sibling of the transcript, never part of it.
+        if (flow !== null && flow.contains(nav)) continue
+        const rect = nav.getBoundingClientRect()
+        if (rect.width < 1 || rect.height < 1) continue
+        return nav
+      }
+      return null
     }
 
     /** Top-level durable user rows, in transcript order. */
@@ -92,29 +140,36 @@ window.__ModuleLoader__.load({
       return rows
     }
 
+    /** Whether the transcript still has an earlier page the host can load. */
+    function canLoadEarlier(root) {
+      return root.querySelector('[data-chat-history] button:not([disabled])') !== null
+    }
+
     /**
      * Reading-line neighbours.
-     * `prev` is the row strictly at or above the line (a row sitting exactly on
-     * the line means "already here", so it is excluded and the next press moves
-     * one further up); `next` is the row at or slightly above the line.
+     * `prev` excludes a row sitting on the line (that one is where the reader
+     * already stands, so the next press moves one further up); `next` includes
+     * it, so one press moves the reader forward.
      */
-    function pick(scroller, rows, rootRect) {
+    function resolve(scroller, rows, root) {
       const line = scroller.scrollTop + OFFSET_PX
       let prev = -1
       let next = -1
       for (let index = 0; index < rows.length; index += 1) {
-        const top = rows[index].getBoundingClientRect().top - rootRect.top + scroller.scrollTop
+        const top = rows[index].getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
         if (top <= line - 8) prev = index
         if (top <= line + 4) next = index
       }
-      return { prev, next }
+      return { prev, next, canLoad: canLoadEarlier(root) }
     }
 
-    function scrollRowToTop(scroller, row, behavior) {
-      const scrollerRect = scroller.getBoundingClientRect()
-      const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
-      const raw = row.getBoundingClientRect().top - scrollerRect.top + scroller.scrollTop - OFFSET_PX
-      scroller.scrollTo({ top: Math.min(max, Math.max(0, raw)), behavior })
+    function scrollLimit(scroller) {
+      return Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+    }
+
+    function targetTop(scroller, row, limit) {
+      const raw = row.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - OFFSET_PX
+      return Math.min(limit, Math.max(0, raw))
     }
 
     /** Dock geometry plus button states; null means "show nothing". */
@@ -122,17 +177,25 @@ window.__ModuleLoader__.load({
       const chat = visibleChat()
       if (chat === null) return null
       const { root, scroller } = chat
+      const flow = scroller.querySelector('[data-chat-flow]')
+      if (flow === null && scroller.scrollHeight > 0) { warnContractOnce(); return null }
       const rows = promptRows(scroller)
       if (rows.length === 0) return null
+
       const scrollerRect = scroller.getBoundingClientRect()
-      if (rows[0].getBoundingClientRect().left - scrollerRect.left < MIN_GUTTER_PX) return null
+      const gutter = rows[0].getBoundingClientRect().left - scrollerRect.left
+      if (gutter < MIN_GUTTER_PX) return null
+      const rail = railOf(root)
+      // Without a rail the host has hidden its own column (narrow layout), so
+      // only a genuinely wide gutter keeps a deliberate one-turn fallback.
+      if (rail === null && gutter < FALLBACK_GUTTER_PX) return null
+
       const composer = root.querySelector('[data-conversation-region="composer"]')
       const composerRect = composer === null ? null : composer.getBoundingClientRect()
       const bandTop = scrollerRect.top
       const bandBottom = composerRect !== null && composerRect.height > 0 ? composerRect.top : scrollerRect.bottom
       if (bandBottom - bandTop < STACK_HEIGHT_PX + 16) return null
 
-      const rail = railOf(root)
       let left
       let top
       if (rail !== null) {
@@ -148,29 +211,44 @@ window.__ModuleLoader__.load({
         top = bandTop + (bandBottom - bandTop - STACK_HEIGHT_PX) / 2
       }
 
-      const { prev, next } = pick(scroller, rows, scrollerRect)
-      const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
-      const canUp = prev >= 0
-      const canDown = next + 1 < rows.length || scroller.scrollTop < max - 4
+      const { prev, next, canLoad } = resolve(scroller, rows, root)
+      const limit = scrollLimit(scroller)
+      const nextIndex = next + 1
+      const upTarget = prev >= 0 ? targetTop(scroller, rows[prev], limit) : null
+      const downTarget = nextIndex < rows.length ? targetTop(scroller, rows[nextIndex], limit) : limit
+      const canUp = upTarget !== null ? upTarget < scroller.scrollTop - MIN_STEP_PX : canLoad
+      const canDown = downTarget > scroller.scrollTop + MIN_STEP_PX
       if (!canUp && !canDown) return null
-      return { left: Math.round(left), top: Math.round(top), canUp, canDown }
+      return {
+        left: Math.round(left),
+        top: Math.round(top),
+        canUp,
+        canDown,
+        upLoad: upTarget === null,
+        downBottom: nextIndex >= rows.length,
+      }
     }
 
     function go(smooth, direction) {
       const chat = visibleChat()
       if (chat === null) return
-      const { scroller } = chat
+      const { root, scroller } = chat
       const rows = promptRows(scroller)
       if (rows.length === 0) return
-      const { prev, next } = pick(scroller, rows, scroller.getBoundingClientRect())
+      const { prev, next, canLoad } = resolve(scroller, rows, root)
       const behavior = smooth ? 'smooth' : 'auto'
+      const limit = scrollLimit(scroller)
       if (direction < 0) {
-        if (prev < 0) return
-        scrollRowToTop(scroller, rows[prev], behavior)
+        if (prev >= 0) {
+          scroller.scrollTo({ top: targetTop(scroller, rows[prev], limit), behavior })
+        } else if (canLoad) {
+          // The host pages history in when the transcript reaches its top.
+          scroller.scrollTo({ top: 0, behavior })
+        }
         return
       }
-      const target = next + 1
-      if (target < rows.length) scrollRowToTop(scroller, rows[target], behavior)
+      const nextIndex = next + 1
+      if (nextIndex < rows.length) scroller.scrollTo({ top: targetTop(scroller, rows[nextIndex], limit), behavior })
       else scroller.scrollTo({ top: scroller.scrollHeight, behavior })
     }
 
@@ -193,8 +271,9 @@ window.__ModuleLoader__.load({
         useEffect(() => ctx.locale.subscribe(bumpLocale), [])
         useEffect(() => {
           let cancelled = false
+          let frame = 0
           let lastSignature = 'none'
-          let bound = null
+          let bound = { scroller: null, rail: null, composer: null }
           let observer = null
           const run = () => {
             if (cancelled) return
@@ -206,46 +285,66 @@ window.__ModuleLoader__.load({
             }
             const signature = next === null
               ? 'none'
-              : `${next.left},${next.top},${next.canUp ? 1 : 0}${next.canDown ? 1 : 0}`
+              : `${next.left},${next.top},${next.canUp ? 1 : 0}${next.canDown ? 1 : 0}${next.upLoad ? 1 : 0}${next.downBottom ? 1 : 0}`
             if (signature === lastSignature) return
             lastSignature = signature
             setLayout(next)
           }
+          const schedule = () => {
+            if (frame !== 0) return
+            frame = window.requestAnimationFrame(() => {
+              frame = 0
+              run()
+            })
+          }
           const bind = () => {
             const chat = visibleChat()
-            const next = chat === null ? null : chat.scroller
-            if (next === bound) return
+            const scroller = chat === null ? null : chat.scroller
+            const rail = chat === null ? null : railOf(chat.root)
+            const composer = chat === null ? null : chat.root.querySelector('[data-conversation-region="composer"]')
+            if (scroller === bound.scroller && rail === bound.rail && composer === bound.composer) return
             if (observer !== null) { observer.disconnect(); observer = null }
-            if (bound !== null) bound.removeEventListener('scroll', run)
-            bound = next
-            if (bound === null) return
-            bound.addEventListener('scroll', run, { passive: true })
+            if (bound.scroller !== null) bound.scroller.removeEventListener('scroll', schedule)
+            bound = { scroller, rail, composer }
+            if (scroller === null) return
+            scroller.addEventListener('scroll', schedule, { passive: true })
             if (typeof ResizeObserver === 'function') {
-              observer = new ResizeObserver(run)
-              observer.observe(bound)
+              observer = new ResizeObserver(schedule)
+              const targets = [scroller, rail, composer]
+              for (let index = 0; index < targets.length; index += 1) {
+                if (targets[index] !== null) observer.observe(targets[index])
+              }
             }
           }
-          const tick = () => { bind(); run() }
+          const tick = () => {
+            if (document.hidden) return
+            bind()
+            run()
+          }
           tick()
           const interval = window.setInterval(tick, SYNC_MS)
-          window.addEventListener('resize', tick)
+          window.addEventListener('resize', schedule)
           return () => {
             cancelled = true
+            if (frame !== 0) window.cancelAnimationFrame(frame)
             window.clearInterval(interval)
-            window.removeEventListener('resize', tick)
+            window.removeEventListener('resize', schedule)
             if (observer !== null) observer.disconnect()
-            if (bound !== null) bound.removeEventListener('scroll', run)
+            if (bound.scroller !== null) bound.scroller.removeEventListener('scroll', schedule)
           }
         }, [])
         if (layout === null) return null
-        const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-        const smooth = !reduceMotion
+        const smooth = !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+        const upLabel = !layout.canUp ? t('noPrev') : layout.upLoad ? t('load') : t('prev')
+        const downLabel = !layout.canDown ? t('noNext') : layout.downBottom ? t('bottom') : t('next')
         return h(React.Fragment, null,
           h('style', { key: 'style' }, STYLE),
           h('div', {
             key: 'stack',
             className: 'bjp-stack',
             'data-bjp-stack': '',
+            role: 'group',
+            'aria-label': t('label'),
             style: { left: `${layout.left}px`, top: `${layout.top}px` },
           },
           h('button', {
@@ -254,8 +353,8 @@ window.__ModuleLoader__.load({
             className: 'bjp-btn',
             'data-bjp-btn': 'prev',
             disabled: !layout.canUp,
-            'aria-label': t('prev'),
-            title: t('prev'),
+            'aria-label': upLabel,
+            title: upLabel,
             onClick: () => { go(smooth, -1) },
           }, arrow(true)),
           h('button', {
@@ -264,8 +363,8 @@ window.__ModuleLoader__.load({
             className: 'bjp-btn',
             'data-bjp-btn': 'next',
             disabled: !layout.canDown,
-            'aria-label': t('next'),
-            title: t('next'),
+            'aria-label': downLabel,
+            title: downLabel,
             onClick: () => { go(smooth, 1) },
           }, arrow(false))),
         )

@@ -14,7 +14,7 @@ DSH already draws a turn rail (the vertical ladder of ticks) beside the transcri
 
 When the model answers with a long text, you also want to land on the top of the prompt you just sent, to start reading the answer from its first line and remind yourself what you asked.
 
-## What it will do
+## What it does (v0.1.0)
 
 A compact `↑ ↓` control docked to the top of the turn rail:
 
@@ -22,10 +22,12 @@ A compact `↑ ↓` control docked to the top of the turn rail:
 |---|---|
 | `↑` | The first press lands on the prompt of the turn you are currently reading; each further press walks one prompt further back. Disabled at the first prompt. |
 | `↓` | Moves to the next prompt; at the last prompt it scrolls to the bottom of the conversation. |
-| keys | `⌘⌥↑` / `⌘⌥↓` (`Ctrl+Alt+Up/Down`), rebindable in Settings → Shortcuts |
-| counter | Optional `n/m`, shown only when the whole history is loaded |
 
 It hides itself when there is no rail (fewer than two turns, narrow window), when no conversation is visible, or when the DOM it relies on is gone. It never covers transcript text: if there is no room above or below the rail, it does not render.
+
+At the oldest loaded prompt, if the transcript still has an earlier page, the up button is relabelled **Load earlier prompts** and jumps to the top so the host can page it in. Neither button is ever enabled for a move that would not change anything.
+
+Not in this version: keyboard shortcuts (`⌘⌥↑` / `⌘⌥↓`) and the `n/m` counter — see the roadmap.
 
 ## Feasibility (verified against DSH `0.3.0-rc.1`)
 
