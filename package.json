@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Better prompt navigation for DeepSeek Harness: jump to any of your prompts with two arrows on the turn rail, a wheel, or a two-finger scroll",
+  "description": "Jump straight to any prompt in DeepSeek Harness — two arrows beside the conversation, a mouse wheel, or a two-finger swipe",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
