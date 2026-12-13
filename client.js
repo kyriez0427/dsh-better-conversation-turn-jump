@@ -12,7 +12,7 @@ window.__ModuleLoader__.load({
   id: 'better-jump-to-prompt-buttons',
   factory(require) {
     const React = require('react')
-    const { useEffect, useState } = React
+    const { useEffect, useRef, useState } = React
     const h = React.createElement
 
     const NS = 'better-jump-to-prompt-buttons'
@@ -38,6 +38,10 @@ window.__ModuleLoader__.load({
     const SYNC_MS = 300
     /** A move smaller than this is not worth a button press. */
     const MIN_STEP_PX = 4
+    /** Wheel travel that counts as one step. */
+    const WHEEL_STEP_PX = 36
+    /** Silence that ends a wheel gesture, so trackpad inertia cannot chain steps. */
+    const WHEEL_QUIET_MS = 200
 
     const DICTS = {
       en: {
@@ -303,6 +307,30 @@ window.__ModuleLoader__.load({
       }))
     }
 
+    function prefersReducedMotion() {
+      return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    }
+
+    /**
+     * One wheel gesture yields at most one step: deltas accumulate, and a
+     * gesture that already fired stays latched until the wheel goes quiet, so a
+     * trackpad's inertial tail cannot jump several prompts from one flick.
+     * @param latch - accumulated travel, whether this gesture fired, and its last event time.
+     * @param deltaY - this event's vertical travel.
+     * @param now - event time in milliseconds.
+     * @returns the next latch and the step to take (-1, 0 or 1).
+     */
+    function wheelStep(latch, deltaY, now) {
+      const quiet = now - latch.lastAt > WHEEL_QUIET_MS
+      const accumulated = quiet ? 0 : latch.accumulated
+      const fired = quiet ? false : latch.fired
+      const next = { accumulated, fired, lastAt: now }
+      if (fired) return { next, direction: 0 }
+      const total = accumulated + deltaY
+      if (Math.abs(total) < WHEEL_STEP_PX) return { next: { ...next, accumulated: total }, direction: 0 }
+      return { next: { ...next, accumulated: 0, fired: true }, direction: total > 0 ? 1 : -1 }
+    }
+
     // -------------------------------------------------------------- component
 
     /** Sub-pixel geometry only re-renders when the rounded box or a state flips. */
@@ -316,6 +344,7 @@ window.__ModuleLoader__.load({
     function createControls(t, ctx) {
       function Controls() {
         const [layout, setLayout] = useState(null)
+        const visibleRef = useRef(false)
         const [, bumpLocale] = React.useReducer(value => value + 1, 0)
         useEffect(() => ctx.locale.subscribe(bumpLocale), [])
         useEffect(() => {
@@ -333,6 +362,7 @@ window.__ModuleLoader__.load({
               next = null
             }
             const signature = signatureOf(next)
+            visibleRef.current = next !== null
             if (signature === lastSignature) return
             lastSignature = signature
             setLayout(next)
@@ -367,23 +397,43 @@ window.__ModuleLoader__.load({
             bind()
             run()
           }
+          // Wheel over the rail jumps one prompt per gesture; the listener is
+          // non-passive because handling the gesture must also stop the rail's
+          // own list from scrolling underneath it.
+          let latch = { accumulated: 0, fired: false, lastAt: -Infinity }
+          const onWheel = event => {
+            if (!visibleRef.current || event.defaultPrevented) return
+            const rail = bound.rail
+            if (rail === null) return
+            if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+            const rect = rail.getBoundingClientRect()
+            const pad = 8
+            if (event.clientX < rect.left - pad || event.clientX > rect.right + pad) return
+            if (event.clientY < rect.top - BUTTON_PX - pad || event.clientY > rect.bottom + BUTTON_PX + pad) return
+            event.preventDefault()
+            const step = wheelStep(latch, event.deltaY, event.timeStamp || performance.now())
+            latch = step.next
+            if (step.direction !== 0) go(!prefersReducedMotion(), step.direction)
+          }
           tick()
           const interval = window.setInterval(tick, SYNC_MS)
           const onVisible = () => { if (!document.hidden) tick() }
           window.addEventListener('resize', schedule)
+          window.addEventListener('wheel', onWheel, { passive: false })
           document.addEventListener('visibilitychange', onVisible)
           return () => {
             cancelled = true
             if (frame !== 0) window.cancelAnimationFrame(frame)
             window.clearInterval(interval)
             window.removeEventListener('resize', schedule)
+            window.removeEventListener('wheel', onWheel)
             document.removeEventListener('visibilitychange', onVisible)
             if (observer !== null) observer.disconnect()
             if (bound.scroller !== null) bound.scroller.removeEventListener('scroll', schedule)
           }
         }, [])
         if (layout === null) return null
-        const smooth = !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+        const smooth = !prefersReducedMotion()
         const upLabel = !layout.canUp ? t('noPrev') : layout.upLoad ? t('load') : t('prev')
         const downLabel = !layout.canDown ? t('noNext') : layout.downBottom ? t('bottom') : t('next')
         return h(React.Fragment, null,

@@ -16,6 +16,7 @@ A small DeepSeek Harness plugin that adds a simple **up / down** button pair to 
 |---|---|
 | `↑` | Jumps back to your prompt — first to the prompt of the turn you are reading, then one prompt further back each press. |
 | `↓` | Jumps forward to the next prompt. On the last one, it scrolls to the bottom of the conversation. |
+| Wheel | With the pointer over the rail, a wheel or two-finger scroll moves one prompt per gesture. |
 
 A direction that has nowhere to go is greyed out.
 
