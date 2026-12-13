@@ -1,56 +1,87 @@
-# better-jump-to-prompt
+# Better jump to prompt
 
-A small DeepSeek Harness plugin that adds **prev / next prompt** buttons right above the existing turn rail — so you can step through your own prompts instead of aiming at a tick and clicking it one by one.
+<p align="center"><img src="icon.svg" width="72" height="72" alt="Better jump to prompt icon"></p>
 
-> **Status: v0.1.0, installed locally for testing.** The control renders and docks to the rail; visual verification on the live page is pending. Design and constraints: [docs/DESIGN.md](docs/DESIGN.md) (Chinese, detailed).
+A small DeepSeek Harness plugin that puts **previous / next prompt** buttons on the two ends of the conversation's turn rail. In a long answer, one click brings back the prompt you are reading — no more scrolling up to hunt for what you asked.
 
-[中文说明](README.zh.md)
+[中文说明](README.zh.md) · [Design notes](docs/DESIGN.md)
 
 ---
 
-## The problem
+## Why
 
-DSH already draws a turn rail (the vertical ladder of ticks) beside the transcript: one tick per turn, click to jump to that turn. But it is *absolute* navigation — you have to find the right tick and hit it. There is no "give me the previous prompt" or "next prompt", and no keyboard path.
+DSH already draws a rail next to the transcript: one small tick per turn, click a tick to jump to that turn. It is *absolute* navigation — you have to find the right tick and hit it, and there is no "give me the previous prompt" or "next prompt".
 
-When the model answers with a long text, you also want to land on the top of the prompt you just sent, to start reading the answer from its first line and remind yourself what you asked.
+When the model answers with a long text, what you actually want is usually the start of the turn you are in the middle of: jump back to your own message, then read the answer from its first line.
 
-## What it does (v0.1.0)
+## What it looks like
 
-Two 28 px buttons that cap the two ends of the turn rail — `↑` just above the ladder, `↓` just below it — so the rail reads as one control and follows its length on any window size:
+![Buttons capping the two ends of the turn rail](docs/preview.svg)
 
-| | |
+The two buttons cap the rail — `↑` just above the ladder, `↓` just below it — so the whole thing reads as one control.
+
+## What it does
+
+| Button | Behaviour |
 |---|---|
-| `↑` | The first press lands on the prompt of the turn you are currently reading; each further press walks one prompt further back. Disabled at the first prompt. |
-| `↓` | Moves to the next prompt; at the last prompt it scrolls to the bottom of the conversation. |
+| `↑` | The first press lands on the prompt of the turn you are currently reading; each further press walks one prompt further back. |
+| `↓` | Moves to the next prompt. On the last prompt it scrolls to the bottom of the conversation. |
+| Boundary | A direction that cannot move is greyed out, never a dead click. |
+| Oldest loaded prompt | If the transcript still has an earlier page, `↑` becomes **Load earlier prompts** and jumps to the top so the host pages it in. |
+| Visibility | Hidden when there is no room for it, when no conversation is visible, or when nothing would move. |
 
-It hides itself when the layout is too narrow for the gutter, when no conversation is visible, or when the DOM it relies on is gone. It never covers transcript text: if the two ends would collide, it does not render. In a single-turn conversation (the host draws no rail) the pair falls back to the vertical centre of the same gutter.
+No settings, no configuration.
 
-At the oldest loaded prompt, if the transcript still has an earlier page, the up button is relabelled **Load earlier prompts** and jumps to the top so the host can page it in. Neither button is ever enabled for a move that would not change anything.
+## Install
 
-Not in this version: keyboard shortcuts (`⌘⌥↑` / `⌘⌥↓`) and the `n/m` counter — see the roadmap.
+Requires **DeepSeek Harness 0.3.0-rc.1** (the `engines.dsh` range is `^0.3.0-rc.1`).
 
-## Feasibility (verified against DSH `0.3.0-rc.1`)
+```sh
+git clone https://github.com/kyriez0427/better-jump-to-prompt.git
+```
 
-- Pure Client plugin bundle. No Host logic, no profile edits, no patch to DSH itself.
-- The rail is **not** a slot, and the only "beside the transcript" slot (`conversation.chat.aside`) already has a shipped occupant and is `single` — registering there would replace host UI. So the control lives in `shell.overlay` (click-through frame layer) and is pinned to the rail's measured rectangle.
-- The jump uses the rendered DOM contract (`[data-conversation-scroll]`, `[data-chat-flow-kind]`, `[data-chat-node-key]`) from a single adapter module, with feature detection and graceful disabling.
-- Navigation sequence and geometry come from the same mounted rows; the cursor is stored by node key, not index.
-- The 24 px top alignment matches the host's own `scrollToTurn()`.
-- Risk: `data-*` attributes are internal. Mitigation: one adapter layer, silent fallback, `engines.dsh` pinned to `^0.3.0-rc.1`.
+Then in Harness: **Plugins → Add plugin → choose the cloned folder**. Reload the page if the buttons do not appear immediately.
 
-## Roadmap
+If you drive Harness from an agent, the same thing is `plugin_manager` → `install_bundle` with the absolute path of the checkout.
 
-| | |
-|---|---|
-| M0 | ✅ Bundle scaffold, locale, icon, detail doc |
-| M1 | ✅ Rail measurement & docking, "back to this turn's prompt" |
-| M2 | ✅ `↑`/`↓`, boundaries, visibility, theme, en/zh copy |
-| M3 | ⏳ Rebindable shortcuts via `ctx.shortcuts` (spike first) |
-| M4 | ⏳ `Config` (offset / motion / visibility), compatibility self-check |
+To remove it: **Plugins → remove** for that entry.
 
-## Install (once M0–M1 land)
+## How it works
 
-Local directory: **Plugins → Add plugin** → pick the checkout. Or install it as a bundle through the Harness plugin manager.
+Everything happens in the browser. The plugin registers one entry in the `shell.overlay` slot (a click-through frame layer), measures where the host's turn rail is, and docks two 28px buttons to its ends.
+
+The host exposes no public "scroll to message" API, so the plugin reads the conversation's rendered structure (`data-conversation-scroll`, `data-chat-flow-kind`, `data-chat-node-key`) to find the user rows and scroll the transcript. That is the one fragile part: a future DSH release that renames those markers makes the buttons hide themselves rather than break the page. Details and the measured contract are in [docs/DESIGN.md](docs/DESIGN.md).
+
+## Privacy
+
+- No network requests, no telemetry, no storage.
+- It reads element geometry only — never message text, never session data.
+
+## Known limitations
+
+- Navigation covers the prompts in the loaded transcript window. Older prompts are reached by letting the host load the next page (the **Load earlier prompts** state), not by fetching arbitrarily far back.
+- Keyboard shortcuts and a position counter are not part of this version.
+- In a single-turn conversation the host draws no rail, so the pair falls back to the vertical centre of the same gutter instead of capping anything.
+- Verified on macOS Desktop `0.3.0-rc.1`; the Web build is expected to work but has not been tested by the author.
+
+## Repository layout
+
+```
+client.js           the whole plugin: slot entry, docking, navigation, styles
+index.js            Host half (empty; the feature is client-only)
+cordis.patch.yml    bundle patch that mounts the plugin row
+locale/{en,zh}.json Plugin Manager title, description and detail link
+icon.svg            plugin icon
+docs/DETAIL.md      in-app detail page
+docs/DESIGN.md      feasibility study, DOM contract, risks, milestones
+```
+
+## Development
+
+No build step, no dependencies: it is plain JavaScript loaded as a client module.
+
+1. Edit `client.js`.
+2. In Harness, recompose the plugin row (or reinstall the bundle), then reload the page.
 
 ## License
 
