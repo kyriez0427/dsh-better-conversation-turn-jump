@@ -1,5 +1,5 @@
 /**
- * dsh-jump-to-prompt — Client half.
+ * dsh-better-jump-to-prompt — Client half.
  *
  * Caps the host's turn rail with prev/next prompt buttons and walks the reader
  * between their own prompts. The host exposes no "scroll to message" API, so
@@ -16,13 +16,13 @@
  * - `DICTS` — one entry per locale; unknown locales fall back to English.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-jump-to-prompt',
+  id: 'dsh-better-jump-to-prompt',
   factory(require) {
     const React = require('react')
     const { useEffect, useRef, useState } = React
     const h = React.createElement
 
-    const NS = 'dsh-jump-to-prompt'
+    const NS = 'dsh-better-jump-to-prompt'
     /** Top gap the host's own turn jump uses (`scrollToTurn` aligns at 24px). */
     const OFFSET_PX = 24
     /** Gap between a cap and the rail end; the host reserves 32px per end. */
@@ -118,13 +118,13 @@ window.__ModuleLoader__.load({
     function warnContractOnce() {
       if (warnedContract) return
       warnedContract = true
-      console.warn('[dsh-jump-to-prompt] unsupported DOM contract: no [data-chat-flow] in the chat scrollport')
+      console.warn('[dsh-better-jump-to-prompt] unsupported DOM contract: no [data-chat-flow] in the chat scrollport')
     }
     /** Report the first unexpected failure once, then stay quiet and hidden. */
     function warnMeasureOnce(error) {
       if (warnedMeasure) return
       warnedMeasure = true
-      console.warn('[dsh-jump-to-prompt] measurement failed; the buttons stay hidden', error)
+      console.warn('[dsh-better-jump-to-prompt] measurement failed; the buttons stay hidden', error)
     }
 
     // ---------------------------------------------------------------- adapter
@@ -528,12 +528,12 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
-        ctx.effect(() => ctx.locale.register(NS, DICTS), 'dsh-jump-to-prompt: dictionaries')
+        ctx.effect(() => ctx.locale.register(NS, DICTS), 'dsh-better-jump-to-prompt: dictionaries')
         const t = ctx.locale.bind(NS)
         const Controls = createControls(t, ctx)
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay',
-          id: 'dsh-jump-to-prompt',
+          id: 'dsh-better-jump-to-prompt',
           order: 50,
           label: () => t('label'),
         }, Controls))

@@ -1,4 +1,4 @@
 - insert:
-    - id: dsh-jump-to-prompt
-      name: 'dsh-jump-to-prompt'
+    - id: dsh-better-jump-to-prompt
+      name: 'dsh-better-jump-to-prompt'
       config: {}
