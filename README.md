@@ -14,7 +14,7 @@ This plugin adds a simple, clear arrow at each end of the turn rail: one click s
 
 - **Re-reading a long answer.** To read a reply again from the start, click the up arrow to return to that exchange's prompt and read from the first line.
 - **Stepping through recent exchanges.** Click the arrows or use the wheel to move one exchange at a time.
-- **Working on a trackpad.** Keep the pointer over the turn rail and scroll; there is no tick to aim at.
+- **Using a mouse or a trackpad.** Keep the pointer over the turn rail and scroll; there is no tick to aim at.
 
 ## Features
 
