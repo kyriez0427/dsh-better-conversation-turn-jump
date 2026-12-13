@@ -1,4 +1,4 @@
-# Better jump to prompt
+# Better conversation turn jump
 
 In DeepSeek Harness, the model often produces long replies; and when it has been working for a long time, you may have forgotten what you asked earlier. A better way to read such a reply is to return to where the previous exchange began and read the answer from its first line, with your own message in view. Today that means clicking the matching tick on the turn rail: the ticks are narrow, so the mouse has to be aimed carefully, and clicking is the only option — not easy to use, and not elegant.
 

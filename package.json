@@ -1,5 +1,5 @@
 {
-  "name": "dsh-better-jump-to-prompt",
+  "name": "dsh-better-conversation-turn-jump",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -43,7 +43,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kyriez0427/dsh-better-jump-to-prompt.git"
+    "url": "git+https://github.com/kyriez0427/dsh-better-conversation-turn-jump.git"
   },
   "license": "MIT"
 }

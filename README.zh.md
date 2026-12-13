@@ -1,4 +1,4 @@
-# dsh-better-jump-to-prompt · 更好的对话跳转
+# dsh-better-conversation-turn-jump · 更好的对话轮次跳转
 
 在 DeepSeek Harness 中，模型会经常给出长段文本回复，并且如果模型工作时间过长，你可能已经忘记之前提出的对话内容。因此更理想的阅读回复方式是跳回上一次对话开始的位置，结合你的对话，从头开始阅读模型的回复。为了实现这一点，目前只能在对话左侧的轮次导航条上点击对应的横条：横条很窄，鼠标得仔细对准，并且它只支持点击，没有「上一条 / 下一条」这样的相对移动，易用性不佳，不够优雅。
 
@@ -30,7 +30,7 @@
 本插件在 **DeepSeek Harness 0.3.0-rc.1** 上开发并验证，可正常使用。
 
 ```sh
-git clone https://github.com/kyriez0427/dsh-better-jump-to-prompt.git
+git clone https://github.com/kyriez0427/dsh-better-conversation-turn-jump.git
 ```
 
 在 Harness 中打开 **Plugins → Add plugin**，选择克隆得到的目录。若箭头未立即显示，请刷新页面。

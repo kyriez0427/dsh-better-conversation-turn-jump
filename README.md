@@ -1,4 +1,4 @@
-# dsh-better-jump-to-prompt
+# dsh-better-conversation-turn-jump
 
 In DeepSeek Harness, the model often produces long replies; and when it has been working for a long time, you may have forgotten what you asked earlier. A better way to read such a reply is to return to where the previous exchange began and read the answer from its first line, with your own message in view. Today that means clicking the matching tick on the turn rail beside the conversation: the ticks are narrow, so the mouse has to be aimed carefully, and clicking is the only option — there is no "previous / next" movement, so it is not easy to use, and not elegant.
 
@@ -30,7 +30,7 @@ The arrows and the scroll gestures follow one rule and land in the same place.
 Developed and verified on **DeepSeek Harness 0.3.0-rc.1**; it works as expected.
 
 ```sh
-git clone https://github.com/kyriez0427/dsh-better-jump-to-prompt.git
+git clone https://github.com/kyriez0427/dsh-better-conversation-turn-jump.git
 ```
 
 In Harness, open **Plugins → Add plugin** and choose the cloned directory. If the arrows do not appear immediately, reload the page.

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Better jump to prompt",
+    "title": "Better conversation turn jump",
     "description": "Adds a previous/next prompt pair to the turn rail, driven by its two buttons or a wheel gesture, so you can step through your own prompts and start a long answer from its first line.",
     "detail": "docs/DETAIL.md"
   }
