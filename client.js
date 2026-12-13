@@ -41,7 +41,7 @@ window.__ModuleLoader__.load({
     /** Wheel travel that counts as one step: small enough that a single push jumps at once. */
     const WHEEL_STEP_PX = 14
     /** Silence that ends a wheel gesture, so trackpad inertia cannot chain steps. */
-    const WHEEL_QUIET_MS = 40
+    const WHEEL_QUIET_MS = 30
 
     const DICTS = {
       en: {
