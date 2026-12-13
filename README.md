@@ -1,28 +1,30 @@
 # dsh-better-jump-to-prompt
 
-<p align="center"><img src="icon.svg" width="72" height="72" alt="dsh-better-jump-to-prompt icon"></p>
-
-Better prompt navigation for DeepSeek Harness: step to the previous or next prompt with two arrows on the turn rail, or with a wheel gesture.
+Adds an up/down arrow pair to DeepSeek Harness, so you can jump to the previous or next prompt in one click. The mouse wheel works too.
 
 [中文说明](README.zh.md)
 
 ---
 
-![Up and down arrows on the turn rail](docs/preview.svg)
+![Two arrows at the ends of the row of ticks beside the conversation](docs/preview.svg)
 
-## Why
+## What was awkward
 
-DeepSeek Harness already draws a turn rail beside the transcript — one small tick per turn, and you jump by clicking the right tick. That works for going to a specific turn, but it is click-only: you need the mouse, you have to aim at a tick that is only a few pixels tall, and there is no "previous / next" at all.
+DSH puts a row of small ticks beside the conversation, one per turn. To go back to a turn, you click the matching tick.
 
-It gets in the way exactly when the model has just answered with a long text and you only want to go back to the prompt you sent, or step through the last few prompts.
+That has a few problems:
 
-## What it adds
+- The ticks are thin, so you have to aim.
+- Clicking is the only option — there is no "previous" or "next".
+- When a long answer just landed and all you want is the message you sent, you still have to move the mouse over and find that tick.
 
-- **`↑` / `↓` on the rail's two ends** — one press, previous or next prompt. The first `↑` lands on the prompt of the turn you are reading, so you can start the answer again from its first line.
-- **Wheel gesture** — with the pointer over the rail, a wheel turn or a two-finger scroll moves one prompt per gesture, so you never have to move the mouse to a button.
-- A direction that has nowhere to go is greyed out.
+## What you get
 
-The arrows and the wheel share one landing rule, so both take you to the same place.
+- **Click the arrows.** An up and a down arrow sit at the two ends of that row. Press once for the previous prompt, again for the one before it. The first press goes to the prompt of the turn you are reading, so you can start the answer again from its first line.
+- **Or use the wheel.** With the pointer over the row, one wheel notch is one prompt; on a trackpad, one two-finger swipe is one prompt. Your hand never leaves the trackpad.
+- **Greyed out at the ends.** When there is nothing earlier or later, the button is grey — never a click that does nothing.
+
+The arrows and the wheel always land in the same place.
 
 ## Install
 
