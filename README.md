@@ -19,6 +19,8 @@ A small DeepSeek Harness plugin that adds a simple **up / down** button pair to 
 
 A direction that has nowhere to go is greyed out.
 
+It also helps on a trackpad: a rail tick is a 28×10 target you have to aim at, while these two are 28×28 and already where your eye is.
+
 ## Install
 
 Works with **DeepSeek Harness 0.3.0-rc.1**.
