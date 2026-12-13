@@ -1,14 +1,14 @@
 # Better jump to prompt
 
-In DeepSeek Harness, the model often answers with long passages, and we want to jump back to the previous prompt to read that answer from the beginning. Today that means clicking the matching tick on the turn rail beside the conversation: the ticks are narrow, so the mouse has to be aimed carefully, and the turn rail only responds to clicks — it is not easy to use, and not elegant.
+In DeepSeek Harness, the model often produces long replies; and when it has been working for a long time, you may have forgotten what you asked earlier. A better way to read such a reply is to return to where the previous exchange began and read the answer from its first line, with your own message in view. Today that means clicking the matching tick on the turn rail: the ticks are narrow, so the mouse has to be aimed carefully, and clicking is the only option — not easy to use, and not elegant.
 
-This plugin adds an arrow at each end of the turn rail: one click steps to the previous or next prompt. With the mouse over the turn rail, the wheel — a two-finger swipe on a trackpad works too — does the same.
+This plugin adds an arrow at each end of the turn rail: one click steps to the previous or next exchange. With the mouse over the turn rail, the mouse wheel or a two-finger swipe on a trackpad does the same.
 
 ## Features
 
-- **Up arrow** — at the top of the turn rail. Each click jumps to the previous prompt; the first click returns to the prompt of the turn being read.
-- **Down arrow** — at the bottom of the turn rail. Each click jumps to the next prompt; at the last prompt it scrolls to the end of the conversation.
-- **Wheel** — with the pointer over the turn rail, one mouse-wheel notch or one two-finger swipe on a trackpad moves one prompt.
+- **Up arrow** — at the top of the turn rail. Each click steps to the previous exchange; the first click returns to the one being read.
+- **Down arrow** — at the bottom of the turn rail. Each click steps to the next exchange; on the last one it scrolls to the end of the conversation.
+- **Wheel** — with the pointer over the turn rail, one mouse-wheel notch or one two-finger swipe on a trackpad steps one exchange.
 - **Boundary state** — a direction with no destination is disabled.
 
 The arrows and the wheel follow one rule and land in the same place.
